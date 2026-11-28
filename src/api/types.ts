@@ -116,7 +116,7 @@ export type ApplicationActionUsage = { used: boolean; networkCount: number; sche
 export type ApplicationActionRefresh = { engineType: string; bootstrap: boolean; created: number; updated: number; unavailable: number; conflicts: string[] }
 export type WorkerConfiguration = { id: number; engineType: 'legacy' | 'flowable'; workerKey: string; available: boolean; definition: { key?: string; beanName?: string }; configuration: Record<string, unknown>; schema: Record<string, unknown>; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null }
 export type DarkSummary = { total: number; states: Array<{ state: string; count: number }>; naans: Array<{ arkNaan: string; total: number }>; naanStates?: Array<{ arkNaan: string; state: string; count: number }> }
-export type DarkConfiguration = { configuration: Record<string, unknown> }
+export type DarkConfiguration = { configuration: Record<string, unknown> & { stage?: { l1TransformerId?: number | null } } }
 export type DarkError = { version: number; category: string; code: string; phase?: string | null; httpStatus?: number | null; retryable: boolean; message: string; details?: Record<string, unknown> }
 export type DarkRecord = { arkNaan: string; oaiId: string; ark: string | null; targetUrl: string | null; state: string; sourceMetadataHash: string | null; sourceNetworkId: number | null; sourceNetworkAcronym: string | null; sourceSnapshotId: number | null; stagePayloadHash: string | null; lastError: string | null; createdAt: string; updatedAt: string; lastStagedAt: string | null; lastReconciledAt: string | null; publishedAt: string | null }
 export type DarkPreviewItem = { oaiId: string; ark: string | null; localState: string | null; eligible: boolean; error: string | null; targetUrl: string | null; l1Bytes: number | null; l2Bytes: number | null; payloadBytes: number | null; warnings: string[]; minimalMetadata: unknown; originalMetadata: string | null }
@@ -139,4 +139,20 @@ export interface DarkAuthentication {
   confirmedAt: string | null
   confirmedBy: string | null
   error: string | null
+}
+
+export type DarkEvaluationSource = { networkId: number; network: string; snapshotId: number; total: number }
+export type CoverageField = 'authors' | 'year' | 'resource_type' | 'rights'
+export type DarkEvaluation = {
+  id: string
+  source: DarkEvaluationSource
+  transformerId: number | null
+  state: 'RUNNING' | 'COMPLETED' | 'FAILED'
+  error: string | null
+  report: {
+    processed: number
+    ready: number
+    coverage: Partial<Record<CoverageField, number>>
+    failures: Array<{ reason: string; count: number; examples: Array<{ oaiId: string; detail: string }> }>
+  }
 }

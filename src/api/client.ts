@@ -1,5 +1,5 @@
 import { asApiError } from './problem-detail'
-import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
+import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkEvaluation, DarkEvaluationSource, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
 
 export class SecureCookieHttpError extends Error {}
 
@@ -181,6 +181,16 @@ export class ApiClient {
   darkSummary(arkNaan?: string) { return this.request<DarkSummary>(`/dark/summary${arkNaan ? `?arkNaan=${encodeURIComponent(arkNaan)}` : ''}`) }
   darkRecords(params: URLSearchParams) { return this.request<PageResponse<DarkRecord>>(`/dark/records?${params}`) }
   darkNetworkSummary(id: number) { return this.request<DarkSummary>(`/dark/networks/${id}/summary`) }
+  darkEvaluationSource(networkId: number) {
+    return this.request<DarkEvaluationSource>(`/dark/networks/${networkId}/evaluation-source`)
+  }
+  startDarkEvaluation(networkId: number, snapshotId: number, transformerId: number | null) {
+    return this.request<DarkEvaluation>(`/dark/networks/${networkId}/evaluations`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ snapshotId, transformerId }),
+    })
+  }
+  darkEvaluation(id: string) { return this.request<DarkEvaluation>(`/dark/evaluations/${encodeURIComponent(id)}`) }
   darkPreview(arkNaan: string, oaiIds: string[]) { return this.request<DarkPreviewResponse>(`/dark/naans/${encodeURIComponent(arkNaan)}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oaiIds }) }) }
   darkStage(arkNaan: string, oaiIds: string[]) { return this.request<DarkManualCommand>(`/dark/naans/${encodeURIComponent(arkNaan)}/stage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oaiIds }) }) }
   darkReconcile(arkNaan: string, oaiIds: string[]) { return this.request<DarkManualCommand>(`/dark/naans/${encodeURIComponent(arkNaan)}/reconcile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oaiIds }) }) }

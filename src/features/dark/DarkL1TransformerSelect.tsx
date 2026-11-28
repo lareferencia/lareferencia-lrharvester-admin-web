@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { MenuItem, TextField } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -8,15 +9,15 @@ import { uiText } from '../../i18n'
 type Props = {
   client: ApiClient
   value: number | null
+  help?: string
   editing: boolean
   onChange: (id: number | null) => void
 }
 
-export function DarkL1TransformerSelect({ client, value, editing, onChange }: Props) {
-  const { t } = useTranslation()
-  const options = useQuery({
+export function useDarkTransformers(client: ApiClient, enabled = true) {
+  return useQuery({
     queryKey: [...queryKeys.transformers, 'options'],
-    enabled: editing || value != null,
+    enabled,
     queryFn: async () => {
       const first = await client.transformers(0)
       const items = [...first.items]
@@ -26,16 +27,22 @@ export function DarkL1TransformerSelect({ client, value, editing, onChange }: Pr
       return items.map(({ id, name }) => ({ id, name }))
     },
   })
+}
+
+export function DarkL1TransformerSelect({ client, value, editing, help, onChange }: Props) {
+  const id = useId()
+  const { t } = useTranslation()
+  const options = useDarkTransformers(client, editing || value != null)
   const unlisted = value != null && !options.data?.some(item => item.id === value)
   return <TextField
-    id="dark-l1-transformer"
+    id={id}
     select
     fullWidth
     label={uiText('darkL1Transformer')}
     value={value ?? 'builtin'}
     disabled={!editing || !options.data}
     error={options.isError || (options.isSuccess && unlisted)}
-    helperText={options.isError ? t('configuration.loadError') : uiText('darkL1TransformerHelp')}
+    helperText={options.isError ? t('ui.darkTransformersLoadError') : help ?? uiText('darkL1TransformerHelp')}
     onChange={event => onChange(event.target.value === 'builtin' ? null : Number(event.target.value))}
   >
     <MenuItem value="builtin">{uiText('darkL1BuiltIn')}</MenuItem>

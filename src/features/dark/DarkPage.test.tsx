@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -21,8 +22,9 @@ it('discards unsaved minter settings when cancelling and reopening the editor', 
     updateDarkConfiguration,
   } as unknown as ApiClient
   const cache = new QueryClient()
-  render(<QueryClientProvider client={cache}><DarkPage client={client} /></QueryClientProvider>)
+  render(<QueryClientProvider client={cache}><MemoryRouter><DarkPage client={client} /></MemoryRouter></QueryClientProvider>)
 
+  fireEvent.click(screen.getByRole('tab', { name: 'Configuración' }))
   const url = await screen.findByDisplayValue(saved.client.baseUrl)
   const authority = await screen.findByDisplayValue(saved.client.authorityId)
   fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
@@ -57,8 +59,9 @@ it('saves and clears an L1 transformer from a later page only when the draft is 
     updateDarkConfiguration,
     transformers,
   } as unknown as ApiClient
-  render(<QueryClientProvider client={new QueryClient()}><DarkPage client={client} /></QueryClientProvider>)
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DarkPage client={client} /></MemoryRouter></QueryClientProvider>)
 
+  fireEvent.click(screen.getByRole('tab', { name: 'Configuración' }))
   const selector = await screen.findByRole('combobox', { name: 'Transformador L1' })
   expect(selector).toHaveTextContent('Mapeo integrado de dARK')
   const choose = async (name: string) => {
@@ -101,7 +104,7 @@ it('displays the L1 returned by preview for a record with only a title', async (
     darkConfiguration: async () => ({ configuration: {} }),
     darkPreview,
   } as unknown as ApiClient
-  render(<QueryClientProvider client={new QueryClient()}><DarkPage client={client} /></QueryClientProvider>)
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DarkPage client={client} /></MemoryRouter></QueryClientProvider>)
   fireEvent.click(await screen.findByRole('checkbox'))
   fireEvent.click(screen.getByRole('button', { name: 'Previsualizar' }))
   const dialog = await screen.findByRole('dialog', { name: 'Previsualización dARK' })
