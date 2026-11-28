@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ApiClient } from '../../api/client'
@@ -17,6 +17,7 @@ it('discards unsaved minter settings when cancelling and reopening the editor', 
     darkRecords: async () => ({ items: [], totalElements: 0 }),
     darkAuthentication: async () => ({ mode: 'legacy' }),
     darkConfiguration: async () => ({ configuration: saved }),
+    transformers: async () => ({ items: [], totalPages: 0 }),
     updateDarkConfiguration,
   } as unknown as ApiClient
   const cache = new QueryClient()
@@ -34,4 +35,77 @@ it('discards unsaved minter settings when cancelling and reopening the editor', 
   expect(url).toHaveValue(saved.client.baseUrl)
   expect(authority).toHaveValue(saved.client.authorityId)
   expect(updateDarkConfiguration).not.toHaveBeenCalled()
+})
+
+it('saves and clears an L1 transformer from a later page only when the draft is saved', async () => {
+  await i18n.changeLanguage('es')
+  const stage: { pageSize: number; l1TransformerId?: number | null } = { pageSize: 100 }
+  let configuration = { client: { baseUrl: 'https://minter.example' }, stage }
+  const updateDarkConfiguration = vi.fn(async (draft: typeof configuration) => {
+    configuration = draft
+    return { configuration }
+  })
+  const transformers = vi.fn(async (page: number) => ({
+    items: page === 0 ? [{ id: 12, name: 'Otro perfil' }] : [{ id: 301, name: 'dARK L1 · Base v1' }],
+    totalPages: 2,
+  }))
+  const client = {
+    darkSummary: async () => ({ total: 0, states: [], naans: [] }),
+    darkRecords: async () => ({ items: [], totalElements: 0 }),
+    darkAuthentication: async () => ({ mode: 'legacy' }),
+    darkConfiguration: async () => ({ configuration }),
+    updateDarkConfiguration,
+    transformers,
+  } as unknown as ApiClient
+  render(<QueryClientProvider client={new QueryClient()}><DarkPage client={client} /></QueryClientProvider>)
+
+  const selector = await screen.findByRole('combobox', { name: 'Transformador L1' })
+  expect(selector).toHaveTextContent('Mapeo integrado de dARK')
+  const choose = async (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    await waitFor(() => expect(selector).not.toHaveAttribute('aria-disabled', 'true'))
+    fireEvent.mouseDown(selector)
+    fireEvent.click(await screen.findByRole('option', { name }))
+  }
+
+  await choose('dARK L1 · Base v1')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(selector).toHaveTextContent('Mapeo integrado de dARK')
+  expect(updateDarkConfiguration).not.toHaveBeenCalled()
+  await choose('dARK L1 · Base v1')
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(updateDarkConfiguration).toHaveBeenCalledWith({
+    client: { baseUrl: 'https://minter.example' }, stage: { pageSize: 100, l1TransformerId: 301 },
+  }))
+  await screen.findByRole('button', { name: 'Editar' })
+  expect(selector).toHaveTextContent('dARK L1 · Base v1')
+  expect(transformers).toHaveBeenCalledWith(1)
+  await choose('Mapeo integrado de dARK')
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(updateDarkConfiguration).toHaveBeenLastCalledWith({
+    client: { baseUrl: 'https://minter.example' }, stage: { pageSize: 100, l1TransformerId: null },
+  }))
+})
+
+it('displays the L1 returned by preview for a record with only a title', async () => {
+  await i18n.changeLanguage('es')
+  const oaiId = 'oai:example:title'
+  const darkPreview = vi.fn(async () => ({
+    items: [{ oaiId, eligible: true, minimalMetadata: { title: 'Solo título' },
+      targetUrl: 'https://example.org/item', l1Bytes: 24, l2Bytes: 212 }],
+  }))
+  const client = {
+    darkSummary: async () => ({ total: 1, states: [], naans: [] }),
+    darkRecords: async () => ({ items: [{ oaiId, arkNaan: '12345', state: 'RESERVED' }], totalElements: 1 }),
+    darkAuthentication: async () => ({ mode: 'legacy' }),
+    darkConfiguration: async () => ({ configuration: {} }),
+    darkPreview,
+  } as unknown as ApiClient
+  render(<QueryClientProvider client={new QueryClient()}><DarkPage client={client} /></QueryClientProvider>)
+  fireEvent.click(await screen.findByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Previsualizar' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Previsualización dARK' })
+  fireEvent.click(within(dialog).getByText('Metadatos L1'))
+  expect(within(dialog).getByText('{ "title": "Solo título" }')).toBeVisible()
+  expect(darkPreview).toHaveBeenCalledWith('12345', [oaiId])
 })

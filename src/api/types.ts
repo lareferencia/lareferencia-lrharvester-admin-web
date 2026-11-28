@@ -60,7 +60,7 @@ export type RuleType = {
   typeId: string; kind: 'validator' | 'transformer'; className: string; name: string
   help: string | null; schema: Record<string, unknown>; uiSchema: Record<string, unknown>
 }
-export type Usage = { used: boolean; networks: Array<{ id: number; acronym: string; name: string; relations: string[] }> }
+export type Usage = { used: boolean; darkL1: boolean; networks: Array<{ id: number; acronym: string; name: string; relations: string[] }> }
 export type AttributeProfile = {
   typeId: string; name: string; className: string; version: string
   schema: Record<string, unknown>; uiSchema: Record<string, unknown>

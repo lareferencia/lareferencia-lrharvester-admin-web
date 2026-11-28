@@ -119,7 +119,7 @@ export class ApiClient {
     return this.request<Network>(`/networks/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) })
   }
   validators() { return this.request<PageResponse<NamedConfiguration>>('/validators?page=0&size=200') }
-  transformers() { return this.request<PageResponse<NamedConfiguration>>('/transformers?page=0&size=200') }
+  transformers(page = 0) { return this.request<PageResponse<NamedConfiguration>>(`/transformers?page=${page}&size=200`) }
   validator(id: number) { return this.request<ValidatorConfiguration>(`/validators/${id}`) }
   transformer(id: number) { return this.request<TransformerConfiguration>(`/transformers/${id}`) }
   exportValidator(id: number) { return this.request<ConfigurationExport>(`/validators/${id}/export`) }
