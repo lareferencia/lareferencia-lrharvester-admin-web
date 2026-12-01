@@ -118,7 +118,7 @@ export class ApiClient {
   updateNetwork(id: number, request: NetworkRequest) {
     return this.request<Network>(`/networks/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) })
   }
-  validators() { return this.request<PageResponse<NamedConfiguration>>('/validators?page=0&size=200') }
+  validators(page = 0) { return this.request<PageResponse<NamedConfiguration>>(`/validators?page=${page}&size=200`) }
   transformers(page = 0) { return this.request<PageResponse<NamedConfiguration>>(`/transformers?page=${page}&size=200`) }
   validator(id: number) { return this.request<ValidatorConfiguration>(`/validators/${id}`) }
   transformer(id: number) { return this.request<TransformerConfiguration>(`/transformers/${id}`) }
@@ -155,6 +155,20 @@ export class ApiClient {
     return rule.id
       ? this.request<Rule>(`${base}/${rule.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       : this.request<Rule>(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+  }
+  copyConfigurationRules(kind: 'validator' | 'transformer', destinationId: number, drafts: Rule[]) {
+    // Whitelist editable fields. Identity and execution order belong to the destination.
+    const rules = drafts.map(({ typeId, name, description, configuration, mandatory, quantifier }) => ({
+      typeId, name, description, configuration, ...(kind === 'validator' && { mandatory, quantifier }),
+    }))
+    return this.request<Rule[]>(`/${kind}s/${destinationId}/rules/copies`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rules }),
+    })
+  }
+  deleteConfigurationRules(kind: 'validator' | 'transformer', profileId: number, ruleIds: number[]) {
+    return this.request<void>(`/${kind}s/${profileId}/rules/delete`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ruleIds }),
+    })
   }
   deleteConfigurationRule(kind: 'validator' | 'transformer', configurationId: number, ruleId: number) { return this.request<void>(`/${kind}s/${configurationId}/rules/${ruleId}`, { method: 'DELETE' }) }
   reorderConfigurationRules(kind: 'validator' | 'transformer', configurationId: number, ruleIds: number[]) { return this.request<Rule[]>(`/${kind}s/${configurationId}/rules/order`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ruleIds }) }) }
