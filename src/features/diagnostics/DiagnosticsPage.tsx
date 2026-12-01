@@ -1,3 +1,4 @@
+import { XmlCode } from './XmlCode'
 import i18n, { uiText, uiLocale } from '../../i18n'
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
@@ -178,15 +179,6 @@ function emptyValuesMessage(rule?: DiagnosticRule | null) {
 }
 
 function OccurrenceValues({ title, values, color, symbol }: { title: string; values: string[]; color: string; symbol: string }) { return <Box sx={{ px: 1.25, py: 1, borderRadius: 1.5, bgcolor: 'rgba(255,255,255,.6)' }}><Typography variant="caption" fontWeight={800} color={color}>{title}</Typography>{values.map((value, index) => <Typography key={`${title}-${index}`} variant="body2" sx={{ mt: .35, wordBreak: 'break-word' }}>{symbol} {occurrenceLabel(value)}</Typography>)}</Box> }
-
-function XmlCode({ xml, search }: { xml: string; search: string }) {
-  const lines = formatXml(xml).split('\n')
-  const needle = search.trim().toLocaleLowerCase()
-  return <Box component="pre" sx={{ m: 0, p: 2.25, overflow: 'auto', maxHeight: 450, bgcolor: '#10263a', color: '#e8f0f5', borderRadius: 2, fontSize: 12, lineHeight: 1.65, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{lines.map((line, index) => <Box component="span" key={index} sx={{ display: 'block', borderRadius: .5, px: .5, mx: -.5, bgcolor: needle && line.toLocaleLowerCase().includes(needle) ? 'rgba(250, 204, 21, .25)' : 'transparent' }}>{highlightXmlLine(line)}</Box>)}</Box>
-}
-
-function highlightXmlLine(line: string) { return line.split(/(<[^>]+>)/g).map((part, index) => part.startsWith('</') ? <Box component="span" key={index} sx={{ color: '#93c5fd' }}>{part}</Box> : part.startsWith('<') ? <Box component="span" key={index} sx={{ color: '#7dd3fc' }}>{part}</Box> : <Box component="span" key={index} sx={{ color: '#e5edf3' }}>{part}</Box>) }
-function formatXml(xml: string) { let padding = 0; return xml.replace(/>\s*</g, '><').replace(/(>)(<)(\/?)/g, '$1\n$2$3').split('\n').map(line => { if (line.match(/^<\//)) padding = Math.max(0, padding - 1); const value = `${'  '.repeat(padding)}${line}`; if (line.match(/^<[^!?/][^>]*[^/]>/) && !line.includes('</')) padding++; return value }).join('\n') }
 
 function OccurrencesDialog({ client, snapshotId, rule, filters, onClose }: { client: ApiClient; snapshotId: number; rule: DiagnosticRule | null; filters: DiagnosticFilter[]; onClose: () => void }) {
   const query = useQuery({ enabled: Boolean(rule) && rule?.occurrenceCaptureEnabled !== false, queryKey: queryKeys.diagnosticOccurrences(snapshotId, rule?.ruleId || 0, JSON.stringify(filters)), queryFn: () => client.diagnosticOccurrences(snapshotId, rule!.ruleId, filters) })

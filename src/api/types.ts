@@ -49,6 +49,14 @@ export type NetworkImportResult = { validation: NetworkImportValidation; created
 
 export type NamedConfiguration = { id: number; name: string; description: string | null }
 export type ConfigurationExport = { format: string; version: number; kind: 'validator' | 'transformer'; exportedAt: string; configuration: Record<string, unknown> }
+export type SampleVersion = 'ORIGINAL' | 'PUBLISHED'
+export type RulePreviewRequest = Pick<Rule, 'typeId' | 'configuration' | 'mandatory' | 'quantifier'> & {
+  identifier: string; version: SampleVersion; hash: string
+}
+export type RulePreviewOccurrence = { valid: boolean; receivedValue: string | null; diagnostic?: string }
+export type RulePreviewResult =
+  | { valid: boolean; occurrences: RulePreviewOccurrence[] }
+  | { xml: string; xmlChanged: boolean; identifier: string }
 export type Rule = {
   id?: number; typeId: string; className?: string; name: string; description: string | null
   mandatory?: boolean | null; quantifier?: string | null; runOrder?: number | null

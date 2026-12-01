@@ -1,5 +1,5 @@
 import { asApiError } from './problem-detail'
-import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkEvaluation, DarkEvaluationSource, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
+import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkEvaluation, DarkEvaluationSource, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RulePreviewRequest, RulePreviewResult, SampleVersion, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
 
 export class SecureCookieHttpError extends Error {}
 
@@ -126,6 +126,20 @@ export class ApiClient {
   exportTransformer(id: number) { return this.request<ConfigurationExport>(`/transformers/${id}/export`) }
   importValidator(value: ConfigurationExport) { return this.request<ValidatorConfiguration>('/validators/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }) }
   importTransformer(value: ConfigurationExport) { return this.request<TransformerConfiguration>('/transformers/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }) }
+  sampleNetworks() { return this.request<Pick<NetworkSummary, 'id' | 'name' | 'acronym'>[]>('/rule-samples/networks') }
+  sampleHarvests(networkId: number) { return this.request<{ id: number; date: string | null }[]>(`/rule-samples/networks/${networkId}/snapshots`) }
+  sampleRecord(snapshotId: number, identifier: string, version?: SampleVersion) {
+    const params = new URLSearchParams()
+    if (identifier) params.set('identifier', identifier)
+    if (version) params.set('version', version)
+    return this.request<{ identifier: string; publishedAvailable: boolean; identical: boolean; hash: string | null; xml?: string | null }>(
+      `/rule-samples/snapshots/${snapshotId}/record?${params}`)
+  }
+  previewRule(snapshotId: number, draft: RulePreviewRequest) {
+    return this.request<RulePreviewResult>(`/rule-samples/snapshots/${snapshotId}/preview`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+    })
+  }
   ruleTypes(kind: 'validator' | 'transformer', locale = 'es') { return this.request<RuleType[]>(`/rule-types?kind=${kind}&locale=${encodeURIComponent(locale)}`) }
   validatorUsage(id: number) { return this.request<Usage>(`/validators/${id}/usage`) }
   transformerUsage(id: number) { return this.request<Usage>(`/transformers/${id}/usage`) }
