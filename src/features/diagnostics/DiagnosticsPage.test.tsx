@@ -93,6 +93,16 @@ describe('Historical diagnostics in Admin', () => {
     expect(await within(screen.getByRole('dialog')).findByText(uiText(key))).toBeVisible()
     expect(client.diagnosticOccurrences).toHaveBeenCalledTimes(capture === false ? 0 : 1)
   })
+  it('distinguishes a skipped rule from a failed rule in the record detail', async () => {
+    const client = fixture()
+    client.diagnosticRecords.mockResolvedValue({ items: [{ ...record, valid: true, invalidRuleIds: [], notApplicableRuleIds: ['5'] }], totalPages: 1 })
+    open(client)
+    fireEvent.click(await screen.findByRole('button', { name: uiText('detail') }))
+    const detail = within(screen.getByRole('dialog'))
+    expect(detail.getByRole('heading', { name: uiText('notApplicable') })).toBeVisible()
+    expect(detail.getByRole('listitem')).toHaveTextContent('Idioma')
+    expect(detail.queryByText(uiText('noRuleDetails'))).toBeNull()
+  })
   it('submits the identifier once and resets the record page', async () => {
     const client = fixture()
     open(client, '?snapshot=6&page=1')

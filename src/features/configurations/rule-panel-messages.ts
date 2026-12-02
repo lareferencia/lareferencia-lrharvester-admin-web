@@ -4,12 +4,19 @@ import type { RulePreviewOccurrence } from '../../api/types'
 
 type Operation = 'networks' | 'harvests' | 'record' | 'xml' | 'run'
 
+export function xpathRuleError(t: TFunction, error: Error) {
+  if (!(error instanceof ApiError) || !error.problem.code?.startsWith('XPATH_')) return undefined
+  if (error.problem.code === 'XPATH_CONDITION_REQUIRED') return t('configurationEditor.xpath.form.conditionRequired')
+  const field = t(`configurationEditor.xpath.fields.${error.problem.field}`, { defaultValue: 'XPath' })
+  return t([`configurationEditor.xpath.errors.${error.problem.code}`, 'configurationEditor.ruleErrors.run'], { field })
+}
+
 export function rulePanelError(t: TFunction, error: Error, operation: Operation) {
   const fallback = 'configurationEditor.ruleErrors.' + operation
   if (!(error instanceof ApiError)) return t(fallback)
   if (error.status === 401) return t('configurationEditor.ruleErrors.signIn')
   if (error.status === 403) return t('ui.forbiddenHelp')
-  return t(['configurationEditor.ruleErrors.' + error.problem.code, fallback])
+  return xpathRuleError(t, error) ?? t(['configurationEditor.ruleErrors.' + error.problem.code, fallback])
 }
 
 export function occurrenceText(t: TFunction, occurrence: RulePreviewOccurrence) {

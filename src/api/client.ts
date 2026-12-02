@@ -1,5 +1,5 @@
 import { asApiError } from './problem-detail'
-import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkEvaluation, DarkEvaluationSource, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RulePreviewRequest, RulePreviewResult, SampleVersion, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
+import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConditionPreviewRequest, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkEvaluation, DarkEvaluationSource, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RulePreviewRequest, RulePreviewResult, SampleVersion, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
 
 export class SecureCookieHttpError extends Error {}
 
@@ -137,6 +137,11 @@ export class ApiClient {
   }
   previewRule(snapshotId: number, draft: RulePreviewRequest) {
     return this.request<RulePreviewResult>(`/rule-samples/snapshots/${snapshotId}/preview`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+    })
+  }
+  previewCondition(snapshotId: number, draft: ConditionPreviewRequest) {
+    return this.request<{ applies: boolean }>(`/rule-samples/snapshots/${snapshotId}/preview-condition`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
     })
   }

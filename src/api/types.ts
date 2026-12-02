@@ -19,7 +19,7 @@ export type DiagnosticSummary = { size: number; validSize: number; transformedSi
 export type DiagnosticRecord = {
   id: string; identifier: string; snapshotId: number; origin: string | null; setSpec: string | null; metadataPrefix: string | null
   networkAcronym: string | null; repositoryName: string | null; institutionName: string | null; valid: boolean | null; transformed: boolean | null
-  validRuleIds: string[]; invalidRuleIds: string[]; validOccurrencesByRuleId: Record<string, string[]>; invalidOccurrencesByRuleId: Record<string, string[]>
+  validRuleIds: string[]; invalidRuleIds: string[]; notApplicableRuleIds?: string[]; validOccurrencesByRuleId: Record<string, string[]>; invalidOccurrencesByRuleId: Record<string, string[]>
 }
 export type RuleOccurrence = { value: string; count: number }
 export type RuleOccurrences = { ruleId: number; valid: RuleOccurrence[]; invalid: RuleOccurrence[] }
@@ -53,9 +53,19 @@ export type SampleVersion = 'ORIGINAL' | 'PUBLISHED'
 export type RulePreviewRequest = Pick<Rule, 'typeId' | 'configuration' | 'mandatory' | 'quantifier'> & {
   identifier: string; version: SampleVersion; hash: string
 }
+export type ConditionPreviewRequest = Pick<RulePreviewRequest, 'identifier' | 'version' | 'hash'> & {
+  applyWhen: string
+  namespaces?: Record<string, string>
+}
 export type RulePreviewOccurrence = { valid: boolean; receivedValue: string | null; diagnostic?: string }
+export type XPathEvaluation = {
+  condition: boolean | null
+  booleanValue: boolean | null
+  nodeCount: number | null
+  sample: string[]
+}
 export type RulePreviewResult =
-  | { valid: boolean; occurrences: RulePreviewOccurrence[] }
+  | { valid: boolean; applicable?: boolean; xpath?: XPathEvaluation; occurrences: RulePreviewOccurrence[] }
   | { xml: string; xmlChanged: boolean; identifier: string }
 export type Rule = {
   id?: number; typeId: string; className?: string; name: string; description: string | null
@@ -111,7 +121,7 @@ export type CommandType = 'RUN_ACTION' | 'RUN_ENABLED_ACTIONS' | 'CANCEL_ALL' | 
 export type CommandRequest = { type: CommandType; actionName?: string; incremental?: boolean }
 export type CommandReceipt = { requestId: string; networkId: number; command: CommandType; result: 'ACCEPTED' | 'REJECTED'; acceptedAt: string; runtimeUrl: string; message: string | null }
 export type BatchCommandReceipt = { requestId: string; acceptedAt: string; children: CommandReceipt[] }
-export type ApiProblem = { status?: number; title?: string; detail?: string; code?: string; traceId?: string; violations?: Array<{ field: string; message: string }> }
+export type ApiProblem = { status?: number; title?: string; detail?: string; code?: string; field?: string; traceId?: string; violations?: Array<{ field: string; message: string }> }
 
 export type ApplicationActionState = 'ENABLED' | 'DISABLED' | 'UNAVAILABLE' | 'INVALID_CONFIGURATION'
 export type ApplicationAction = {

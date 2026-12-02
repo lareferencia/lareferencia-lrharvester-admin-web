@@ -1,6 +1,7 @@
 import { Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
 import { RuleNames } from './RuleNames'
-import { hasRuleChanges } from './editor-rules'
+import { xpathRuleError } from './rule-panel-messages'
+import { hasRuleChanges, xpathDraftIssue } from './editor-rules'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -51,6 +52,7 @@ export function CopyRuleDialog({ client, kind, sourceId, drafts, savedRules, onC
   const draft = drafts[0]
   const dirty = drafts.some(rule => hasRuleChanges(rule, savedRules.find(saved => saved.id === rule.id)))
   const incomplete = drafts.some(rule => !rule.name.trim() || !rule.typeId)
+  const xpathIssue = drafts.map(xpathDraftIssue).find(Boolean)
   const label = (key: string) => t(`configurationEditor.copy.${key}`)
 
   return <Dialog open fullWidth maxWidth="sm" aria-labelledby="copy-rule-title" onClose={copy.isPending ? undefined : onClose}>
@@ -64,6 +66,7 @@ export function CopyRuleDialog({ client, kind, sourceId, drafts, savedRules, onC
         {kind === 'transformer' && <Typography variant="body2">{label(multiple ? 'multipleAppend' : 'append')}</Typography>}
         {dirty && <Alert severity="warning">{label(multiple ? 'multipleUnsaved' : 'unsaved')}</Alert>}
         {incomplete && <Alert severity="info">{label(multiple ? 'multipleIncomplete' : 'incomplete')}</Alert>}
+        {xpathIssue && <Alert severity="info">{t(`configurationEditor.xpath.form.${xpathIssue}`)}</Alert>}
         {profiles.isError ? <Alert severity="error" action={<Button onClick={() => profiles.refetch()}>{label('retry')}</Button>}>{label('loadError')}</Alert> :
           <Autocomplete options={options} value={destination} loading={profiles.isLoading} disabled={copy.isPending}
             loadingText={t('configurationEditor.loading')} noOptionsText={label('noMatches')}
@@ -72,14 +75,14 @@ export function CopyRuleDialog({ client, kind, sourceId, drafts, savedRules, onC
             renderInput={params => <TextField {...params} label={label('destination')} />}
           />}
         {profiles.isSuccess && !options.length && <Alert severity="info">{label('empty')}</Alert>}
-        {copy.isError && <Alert severity="error">{label(multiple ? 'multipleError' : 'copyError')}</Alert>}
+        {copy.isError && <Alert severity="error">{xpathRuleError(t, copy.error) ?? label(multiple ? 'multipleError' : 'copyError')}</Alert>}
       </Stack>}
     </DialogContent>
     <DialogActions>
       <Button disabled={copy.isPending} onClick={onClose}>{t(copy.isSuccess ? 'configurationEditor.close' : 'configurationEditor.cancel')}</Button>
       {copy.isSuccess && destination ?
         <Button component={Link} to={`/${kind}s/${destination.id}`} target="_blank" rel="noopener" variant="contained">{label('open')}</Button> :
-        <Button variant="contained" disabled={!destination || incomplete || !profiles.isSuccess || copy.isPending}
+        <Button variant="contained" disabled={!destination || incomplete || Boolean(xpathIssue) || !profiles.isSuccess || copy.isPending}
           onClick={() => destination && copy.mutate(destination)}>{label(multiple ? 'multipleConfirm' : 'confirm')}</Button>}
     </DialogActions>
   </Dialog>

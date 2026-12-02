@@ -1,6 +1,7 @@
 // Interface text shared by pages, dialogs and formatting helpers.
 export const uiTranslations = {
   "es": {
+    "notApplicable": "No aplica",
     "unavailableSnapshot": "Snapshot no disponible para esta fuente.",
     "recordsReadError": "No se pudieron leer los registros.",
     "retryRead": "Reintentar",
@@ -331,6 +332,7 @@ export const uiTranslations = {
     "darkKeyDetails": "Detalles de la clave"
   },
   "en": {
+    "notApplicable": "Not applicable",
     "unavailableSnapshot": "Snapshot unavailable for this source.",
     "recordsReadError": "Could not read the records.",
     "retryRead": "Retry",
@@ -661,6 +663,7 @@ export const uiTranslations = {
     "darkKeyDetails": "Key details"
   },
   "pt": {
+    "notApplicable": "Não se aplica",
     "unavailableSnapshot": "Snapshot indisponível para esta fonte.",
     "recordsReadError": "Não foi possível ler os registros.",
     "retryRead": "Tentar novamente",

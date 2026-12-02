@@ -7,6 +7,7 @@ import { Box, Checkbox, IconButton, Table, TableBody, TableCell, TableHead, Tabl
 import type { IconButtonProps } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { displayedQuantifier } from './editor-rules'
 import type { Rule, RuleType } from '../../api/types'
 
 export const selectionKey = (rule: Rule, index: number) => rule.id ? `saved-${rule.id}` : `draft-${index}`
@@ -58,7 +59,7 @@ export function ConfigurationRulesTable({ kind, rules, types, errors, busy, canR
       const key = selectionKey(rule, index)
       const name = rule.name || label('unnamed')
       const type = types.find(item => item.typeId === rule.typeId)
-      const quantifier = rule.typeId === 'validator--single-accepted-vocabulary-validator-rule' ? 'ONE_ONLY' : rule.quantifier
+      const quantifier = displayedQuantifier(rule)
       return <TableRow key={key} hover selected={selectedRule === index || checked.has(key)}>
         <TableCell padding="checkbox">
           <Checkbox size="small" checked={checked.has(key)} disabled={busy} onChange={() => onToggle(key)}
@@ -70,7 +71,7 @@ export function ConfigurationRulesTable({ kind, rules, types, errors, busy, canR
         </TableCell>
         <TableCell>{type?.name || label('unavailableType')}</TableCell>
         {validating && <><TableCell>{label(rule.mandatory ? 'yes' : 'no')}</TableCell>
-          <TableCell>{t(`configurationEditor.quantifiers.${quantifier || ''}`, { defaultValue: '—' })}</TableCell></>}
+          <TableCell>{quantifier ? t(`configurationEditor.quantifiers.${quantifier}`, { defaultValue: '—' }) : '—'}</TableCell></>}
         <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
           <RuleAction label={label('moveUp')} disabled={busy || !canReorder || index === 0} onClick={() => onMove(index, -1)}><ArrowUpwardIcon fontSize="small" /></RuleAction>
           <RuleAction label={label('moveDown')} disabled={busy || !canReorder || index === rules.length - 1} onClick={() => onMove(index, 1)}><ArrowDownwardIcon fontSize="small" /></RuleAction>

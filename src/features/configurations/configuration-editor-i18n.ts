@@ -2,6 +2,59 @@ import i18n from '../../i18n'
 
 const resources = {
   es: { editor: {
+    xpath: {
+      conditionTest: {
+        action: 'Probar solo la condición', applies: 'Aplica a este registro', skips: 'No aplica a este registro',
+      },
+      form: {
+        criterion: 'Qué debe cumplirse',
+        criteria: {
+          ONE_OR_MORE: 'Al menos una coincidencia', ONE_ONLY: 'Exactamente una coincidencia',
+          ZERO_ONLY: 'Ninguna coincidencia', BOOLEAN: 'La expresión es verdadera',
+        },
+        nodesExpression: 'Qué nodos buscar',
+        nodesHint: 'Escribí una ruta XPath que seleccione los nodos. La regla los cuenta.',
+        booleanExpression: 'Condición que debe cumplirse',
+        booleanHint: 'Escribí una expresión XPath que devuelva verdadero o falso.',
+        examples: {
+          ONE_OR_MORE: 'Ejemplo XOAI para buscar al menos un título',
+          ONE_ONLY: 'Ejemplo XOAI para exigir un único título',
+          ZERO_ONLY: 'Ejemplo XOAI para detectar títulos vacíos y exigir que no haya ninguno',
+          BOOLEAN: 'Ejemplo XOAI para comprobar si hay un título con texto',
+        },
+        scope: 'A qué registros se aplica', allRecords: 'A todos los registros', conditionalRecords: 'Solo cuando se cumple una condición',
+        conditionHint: 'Si esta condición XPath es falsa, el resultado es «No aplica».',
+        conditionRequired: 'Escribí la condición de «Aplicar cuando» o elegí «A todos los registros».',
+        expressionRequired: 'Escribí la expresión XPath que querés comprobar.',
+      },
+      notApplicable: 'No aplica',
+      true: 'Verdadero',
+      false: 'Falso',
+      conditionResult: 'Aplicar cuando · {{value}}',
+      booleanResult: 'Resultado de la expresión · {{value}}',
+      nodeCount: 'Nodos seleccionados · {{count}}',
+      sample: 'Muestra de los valores seleccionados ({{count}})',
+      expectation: {
+        ONE_OR_MORE: 'Coincidencias encontradas: {{count}}. Se esperaba al menos 1.',
+        ONE_ONLY: 'Coincidencias encontradas: {{count}}. Se esperaba exactamente 1.',
+        ZERO_ONLY: 'Coincidencias encontradas: {{count}}. Se esperaban 0.',
+      },
+      fields: {
+        applyWhen: 'Aplicar cuando',
+        expression: 'Expresión XPath',
+        namespaces: 'Espacios de nombres',
+        mode: 'Modo de evaluación',
+        quantifier: 'Cuantificador',
+      },
+      errors: {
+        XPATH_INVALID_EXPRESSION: 'Revisá la sintaxis y los prefijos de «{{field}}».',
+        XPATH_INVALID_NAMESPACE: 'Revisá el prefijo y su URI en «{{field}}».',
+        XPATH_INVALID_MODE: 'Elegí un modo de comprobación válido en «{{field}}».',
+        XPATH_INVALID_QUANTIFIER: 'Elegí un cuantificador válido en «{{field}}».',
+        XPATH_RESULT_TYPE: '«{{field}}» devuelve un tipo de resultado distinto del requerido.',
+        XPATH_EVALUATION_ERROR: 'No se pudo evaluar «{{field}}» sobre el XML.',
+      },
+    },
     selection: {
       all: 'Seleccionar todas las reglas',
       row: 'Seleccionar {{name}}',
@@ -104,6 +157,59 @@ const resources = {
     loading: 'Cargando configuración…', loadError: 'No se pudo cargar la configuración.', backValidators: 'Validadores', backTransformers: 'Transformadores', create: 'Crear {{kind}}', edit: 'Editar {{kind}}', configurationData: 'Datos de la configuración', metadataHint: 'Se guardan independientemente de las reglas.', rules: 'Reglas', ruleCount: '{{count}} regla', ruleCount_one: '{{count}} regla', ruleCount_other: '{{count}} reglas', editOneRule: 'edita una regla por vez.', addRule: 'Añadir regla', name: 'Nombre', description: 'Descripción', type: 'Tipo', mandatory: 'Obligatoria', quantifier: 'Cuantificador', order: 'Orden', actions: 'Acciones', unnamed: 'Sin nombre', incomplete: 'Configuración incompleta', unavailableType: 'Tipo no disponible', yes: 'Sí', no: 'No', moveUp: 'Subir', moveDown: 'Bajar', editRule: 'Editar regla', deleteRule: 'Eliminar regla', noRules: 'Aún no hay reglas. Añade la primera regla para configurarla.', cancel: 'Cancelar', saveConfiguration: 'Guardar configuración', close: 'Cerrar', newRule: 'Nueva regla', individualRule: 'Configuración individual de la regla {{number}}', remove: 'Quitar', specificConfiguration: 'Configuración específica: {{name}}', typeUnavailable: 'El tipo de esta regla no está disponible en el motor actual. Selecciona uno de los tipos publicados para continuar.', saveRule: 'Guardar esta regla', saveFirst: 'Guarda primero el {{kind}} para poder guardar reglas individualmente.', deleteTitle: '¿Eliminar esta regla?', deleteWarning: 'La regla dejará de formar parte de este {{kind}}. Esta acción no se puede deshacer.', savedConfiguration: 'El {{kind}} se guardó correctamente.', savedRule: 'La regla “{{name}}” se guardó correctamente.', deletedRule: 'La regla se eliminó correctamente.', reorderedRules: 'El orden de las reglas se actualizó correctamente.', incompleteRule: 'Selecciona un tipo y escribe un nombre.', quantifiers: { ZERO_ONLY: 'Exactamente cero', ONE_ONLY: 'Exactamente uno', ZERO_OR_MORE: 'Cero o más', ONE_OR_MORE: 'Uno o más', ALL: 'Todos' }
   } },
   en: { editor: {
+    xpath: {
+      conditionTest: {
+        action: 'Test only the condition', applies: 'Applies to this record', skips: 'Does not apply to this record',
+      },
+      form: {
+        criterion: 'What must be true',
+        criteria: {
+          ONE_OR_MORE: 'At least one match', ONE_ONLY: 'Exactly one match',
+          ZERO_ONLY: 'No matches', BOOLEAN: 'The expression is true',
+        },
+        nodesExpression: 'Which nodes to find',
+        nodesHint: 'Enter an XPath that selects nodes. The rule counts them.',
+        booleanExpression: 'Condition that must be true',
+        booleanHint: 'Enter an XPath expression that returns true or false.',
+        examples: {
+          ONE_OR_MORE: 'XOAI example for finding at least one title',
+          ONE_ONLY: 'XOAI example for requiring exactly one title',
+          ZERO_ONLY: 'XOAI example for finding empty titles and requiring zero matches',
+          BOOLEAN: 'XOAI example for checking whether a title contains text',
+        },
+        scope: 'Which records to check', allRecords: 'All records', conditionalRecords: 'Only when a condition is met',
+        conditionHint: 'If this XPath condition is false, the result is “Not applicable”.',
+        conditionRequired: 'Enter the “Apply when” condition or choose “All records”.',
+        expressionRequired: 'Enter the XPath expression to check.',
+      },
+      notApplicable: 'Not applicable',
+      true: 'True',
+      false: 'False',
+      conditionResult: 'Apply when · {{value}}',
+      booleanResult: 'Expression result · {{value}}',
+      nodeCount: 'Selected nodes · {{count}}',
+      sample: 'Sample of selected values ({{count}})',
+      expectation: {
+        ONE_OR_MORE: 'Matches found: {{count}}. Expected at least 1.',
+        ONE_ONLY: 'Matches found: {{count}}. Expected exactly 1.',
+        ZERO_ONLY: 'Matches found: {{count}}. Expected 0.',
+      },
+      fields: {
+        applyWhen: 'Apply when',
+        expression: 'XPath expression',
+        namespaces: 'Namespaces',
+        mode: 'Evaluation mode',
+        quantifier: 'Quantifier',
+      },
+      errors: {
+        XPATH_INVALID_EXPRESSION: 'Check the syntax and prefixes in “{{field}}”.',
+        XPATH_INVALID_NAMESPACE: 'Check the prefix and its URI in “{{field}}”.',
+        XPATH_INVALID_MODE: 'Select a valid check mode in “{{field}}”.',
+        XPATH_INVALID_QUANTIFIER: 'Select a valid quantifier in “{{field}}”.',
+        XPATH_RESULT_TYPE: '“{{field}}” returns a different result type than required.',
+        XPATH_EVALUATION_ERROR: 'Could not evaluate “{{field}}” against the XML.',
+      },
+    },
     selection: {
       all: 'Select all rules',
       row: 'Select {{name}}',
@@ -206,6 +312,59 @@ const resources = {
     loading: 'Loading configuration…', loadError: 'Could not load the configuration.', backValidators: 'Validators', backTransformers: 'Transformers', create: 'Create {{kind}}', edit: 'Edit {{kind}}', configurationData: 'Configuration data', metadataHint: 'Saved independently from rules.', rules: 'Rules', ruleCount: '{{count}} rule', ruleCount_one: '{{count}} rule', ruleCount_other: '{{count}} rules', editOneRule: 'edit one rule at a time.', addRule: 'Add rule', name: 'Name', description: 'Description', type: 'Type', mandatory: 'Mandatory', quantifier: 'Quantifier', order: 'Order', actions: 'Actions', unnamed: 'Unnamed', incomplete: 'Incomplete configuration', unavailableType: 'Unavailable type', yes: 'Yes', no: 'No', moveUp: 'Move up', moveDown: 'Move down', editRule: 'Edit rule', deleteRule: 'Delete rule', noRules: 'There are no rules yet. Add the first rule to configure it.', cancel: 'Cancel', saveConfiguration: 'Save configuration', close: 'Close', newRule: 'New rule', individualRule: 'Individual configuration for rule {{number}}', remove: 'Remove', specificConfiguration: 'Specific configuration: {{name}}', typeUnavailable: 'This rule type is unavailable in the active engine. Select one of the published types to continue.', saveRule: 'Save this rule', saveFirst: 'Save the {{kind}} first to save rules individually.', deleteTitle: 'Delete this rule?', deleteWarning: 'The rule will no longer belong to this {{kind}}. This action cannot be undone.', savedConfiguration: 'The {{kind}} was saved successfully.', savedRule: 'Rule “{{name}}” was saved successfully.', deletedRule: 'The rule was deleted successfully.', reorderedRules: 'The rule order was updated successfully.', incompleteRule: 'Select a type and enter a name.', quantifiers: { ZERO_ONLY: 'Exactly zero', ONE_ONLY: 'Exactly one', ZERO_OR_MORE: 'Zero or more', ONE_OR_MORE: 'One or more', ALL: 'All' }
   } },
   pt: { editor: {
+    xpath: {
+      conditionTest: {
+        action: 'Testar apenas a condição', applies: 'Aplica-se a este registro', skips: 'Não se aplica a este registro',
+      },
+      form: {
+        criterion: 'O que deve ser verificado',
+        criteria: {
+          ONE_OR_MORE: 'Pelo menos uma correspondência', ONE_ONLY: 'Exatamente uma correspondência',
+          ZERO_ONLY: 'Nenhuma correspondência', BOOLEAN: 'A expressão é verdadeira',
+        },
+        nodesExpression: 'Quais nós procurar',
+        nodesHint: 'Insira uma expressão XPath que selecione os nós. A regra conta os nós selecionados.',
+        booleanExpression: 'Condição que deve ser satisfeita',
+        booleanHint: 'Insira uma expressão XPath que retorne verdadeiro ou falso.',
+        examples: {
+          ONE_OR_MORE: 'Exemplo XOAI para procurar pelo menos um título',
+          ONE_ONLY: 'Exemplo XOAI para exigir um único título',
+          ZERO_ONLY: 'Exemplo XOAI para encontrar títulos vazios e exigir que não haja nenhum',
+          BOOLEAN: 'Exemplo XOAI para verificar se há um título com texto',
+        },
+        scope: 'A quais registros se aplica', allRecords: 'A todos os registros', conditionalRecords: 'Somente quando uma condição for satisfeita',
+        conditionHint: 'Se esta condição XPath for falsa, o resultado será “Não se aplica”.',
+        conditionRequired: 'Insira a condição de “Aplicar quando” ou escolha “A todos os registros”.',
+        expressionRequired: 'Insira a expressão XPath a verificar.',
+      },
+      notApplicable: 'Não se aplica',
+      true: 'Verdadeiro',
+      false: 'Falso',
+      conditionResult: 'Aplicar quando · {{value}}',
+      booleanResult: 'Resultado da expressão · {{value}}',
+      nodeCount: 'Nós selecionados · {{count}}',
+      sample: 'Amostra dos valores selecionados ({{count}})',
+      expectation: {
+        ONE_OR_MORE: 'Correspondências encontradas: {{count}}. Esperava-se pelo menos 1.',
+        ONE_ONLY: 'Correspondências encontradas: {{count}}. Esperava-se exatamente 1.',
+        ZERO_ONLY: 'Correspondências encontradas: {{count}}. Esperavam-se 0.',
+      },
+      fields: {
+        applyWhen: 'Aplicar quando',
+        expression: 'Expressão XPath',
+        namespaces: 'Espaços de nomes',
+        mode: 'Modo de avaliação',
+        quantifier: 'Quantificador',
+      },
+      errors: {
+        XPATH_INVALID_EXPRESSION: 'Verifique a sintaxe e os prefixos em «{{field}}».',
+        XPATH_INVALID_NAMESPACE: 'Verifique o prefixo e o respetivo URI em «{{field}}».',
+        XPATH_INVALID_MODE: 'Selecione um modo de verificação válido em «{{field}}».',
+        XPATH_INVALID_QUANTIFIER: 'Selecione um quantificador válido em «{{field}}».',
+        XPATH_RESULT_TYPE: '«{{field}}» devolve um tipo de resultado diferente do esperado.',
+        XPATH_EVALUATION_ERROR: 'Não foi possível avaliar «{{field}}» no XML.',
+      },
+    },
     selection: {
       all: 'Selecionar todas as regras',
       row: 'Selecionar {{name}}',

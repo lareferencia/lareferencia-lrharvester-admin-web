@@ -7,6 +7,7 @@ import type { ApiClient } from '../../api/client'
 import { rulePanelError } from './rule-panel-messages'
 import type { Rule, SampleVersion } from '../../api/types'
 import { RulePreview } from './RulePreview'
+import { xpathDraftIssue } from './editor-rules'
 
 type Props = { client: ApiClient; kind: 'validator' | 'transformer'; rule: Rule }
 const prefix = 'configurationEditor.sample.'
@@ -83,6 +84,7 @@ function XmlSelection({ client, kind, rule, snapshot, record }: Props & {
   const { t } = useTranslation()
   const [version, setVersion] = useState<SampleVersion>(kind === 'validator' && record.publishedAvailable ? 'PUBLISHED' : 'ORIGINAL')
   const [loaded, setLoaded] = useState(false)
+  const draftIssue = xpathDraftIssue(rule)
   const xml = useQuery({ queryKey: ['sample-xml', snapshot, record.identifier, version],
     queryFn: () => client.sampleRecord(snapshot, record.identifier, version), enabled: loaded, retry: false, staleTime: Infinity })
   return <>
@@ -104,6 +106,7 @@ function XmlSelection({ client, kind, rule, snapshot, record }: Props & {
     {loaded && xml.error && <Alert severity="error">{rulePanelError(t, xml.error, 'xml')}</Alert>}
     {loaded && !xml.error && xml.data?.xml && xml.data.hash && <RulePreview key={xml.data.hash}
       client={client} kind={kind} snapshot={snapshot} xml={xml.data.xml}
+      draftError={draftIssue ? t(`configurationEditor.xpath.form.${draftIssue}`) : undefined}
       request={{ identifier: record.identifier, version, hash: xml.data.hash, typeId: rule.typeId,
         configuration: rule.configuration, mandatory: rule.mandatory, quantifier: rule.quantifier }} />}
   </>
