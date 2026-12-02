@@ -1,3 +1,5 @@
+import { OccurrenceSelectorWidget } from './OccurrenceSelector'
+import { occurrenceRuleTypes } from './xoai-selector'
 import { translateFormString, translateFormErrors } from '../../i18n/forms'
 import AddIcon from '@mui/icons-material/Add'
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined'
@@ -11,9 +13,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import './configuration-editor-i18n'
+import { RuleTypePicker } from './RuleTypePicker'
 import { ConfigurationRulesTable, selectionKey } from './ConfigurationRulesTable'
 import { DeleteRulesDialog } from './DeleteRulesDialog'
 import { displayedQuantifier, reconcileRules, singleVocabularyType, xpathDraftIssue, xpathType } from './editor-rules'
+import { XPathNamespaces } from './XPathNamespaces'
 import { XPathRuleFields } from './XPathRuleFields'
 import { xpathRuleError } from './rule-panel-messages'
 import { CopyRuleDialog } from './CopyRuleDialog'
@@ -42,6 +46,7 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
   const isNew = rawId === 'new'; const id = Number(rawId); const cache = useQueryClient(); const navigate = useNavigate()
   const detail = useQuery({ queryKey: kind === 'validator' ? queryKeys.validator(id) : queryKeys.transformer(id), queryFn: () => kind === 'validator' ? client.validator(id) : client.transformer(id), enabled: !isNew && Number.isSafeInteger(id) })
   const types = useQuery({ queryKey: queryKeys.ruleTypes(kind, locale), queryFn: () => client.ruleTypes(kind, locale) })
+  const [addingRule, setAddingRule] = useState(false)
   const [copyDrafts, setCopyDrafts] = useState<Rule[] | null>(null)
   const [deleteSelection, setDeleteSelection] = useState<Rule[] | null>(null)
   const [checked, setChecked] = useState<Set<string>>(new Set())
@@ -112,7 +117,14 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
     const next = kind === 'transformer' ? swapped.map((rule, position) => ({ ...rule, runOrder: position })) : swapped
     persistOrder(next)
   }
-  const addRule = () => { if (busy) return; const ruleType = types.data?.[0]; const nextIndex = rules.length; setRules(current => [...current, { ...blankRule(ruleType?.typeId), runOrder: current.reduce((max, rule) => Math.max(max, rule.runOrder ?? 0), -1) + 1, configuration: defaultConfiguration(ruleType) }]); setSelectedRule(nextIndex) }
+  const addRule = (type: RuleType) => {
+    const draft = { ...blankRule(type.typeId), configuration: defaultConfiguration(type),
+      runOrder: rules.reduce((max, rule) => Math.max(max, rule.runOrder ?? 0), -1) + 1 }
+    if (type.typeId === singleVocabularyType) draft.quantifier = 'ONE_ONLY'
+    setRules(current => [...current, draft])
+    setAddingRule(false)
+    setSelectedRule(rules.length)
+  }
   const submit = () => {
     const errors: Record<number, string> = {}
     if (isNew) rules.forEach((rule, index) => {
@@ -132,7 +144,7 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
     {deleteRule.isError && <Alert severity="error" onClose={() => deleteRule.reset()}>{(deleteRule.error as ApiError).message}</Alert>}
     {reorderRules.isError && <Alert severity="error" onClose={() => reorderRules.reset()}>{(reorderRules.error as ApiError).message}</Alert>}
     <Paper variant="outlined" sx={{ p: 3 }}><Stack spacing={2}><Typography variant="h6">{t('configurationEditor.configurationData')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.metadataHint')}</Typography><TextField label={t("configurationEditor.name")} value={name} onChange={event => setName(event.target.value)} required /><TextField label={t("configurationEditor.description")} value={description} onChange={event => setDescription(event.target.value)} multiline minRows={2} /></Stack></Paper>
-    <Paper variant="outlined" sx={{ overflow: 'hidden' }}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} sx={{ px: 2.5, py: 1.7, borderBottom: 1, borderColor: 'divider' }}><Box><Typography variant="h6">{t('configurationEditor.rules')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.ruleCount', { count: rules.length })} · {t('configurationEditor.editOneRule')}</Typography></Box><Button startIcon={<AddIcon />} variant="outlined" disabled={busy} onClick={addRule}>{t('configurationEditor.addRule')}</Button></Stack>{kind === 'transformer' && <Typography variant="body2" color="text.secondary" sx={{ px: 2.5, py: 1.5 }}>{t(isNew ? 'configurationEditor.executionOrderDraftHelp' : 'configurationEditor.executionOrderHelp')}</Typography>}{duplicateOrder && <Alert severity="warning" sx={{ mx: 2.5, mb: 2 }} action={<Button disabled={busy || hasDraftRules} onClick={() => persistOrder(rules.map((rule, position) => ({ ...rule, runOrder: position })))}>{t('configurationEditor.confirmSequence')}</Button>}>{t('configurationEditor.duplicateOrder')}</Alert>}{hasDraftRules && <Alert severity="info" sx={{ mx: 2.5, mb: 2 }}>{t('configurationEditor.saveBeforeReorder')}</Alert>}
+    <Paper variant="outlined" sx={{ overflow: 'hidden' }}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} sx={{ px: 2.5, py: 1.7, borderBottom: 1, borderColor: 'divider' }}><Box><Typography variant="h6">{t('configurationEditor.rules')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.ruleCount', { count: rules.length })} · {t('configurationEditor.editOneRule')}</Typography></Box><Button startIcon={<AddIcon />} variant="outlined" disabled={busy} onClick={() => setAddingRule(true)}>{t('configurationEditor.addRule')}</Button></Stack>{kind === 'transformer' && <Typography variant="body2" color="text.secondary" sx={{ px: 2.5, py: 1.5 }}>{t(isNew ? 'configurationEditor.executionOrderDraftHelp' : 'configurationEditor.executionOrderHelp')}</Typography>}{duplicateOrder && <Alert severity="warning" sx={{ mx: 2.5, mb: 2 }} action={<Button disabled={busy || hasDraftRules} onClick={() => persistOrder(rules.map((rule, position) => ({ ...rule, runOrder: position })))}>{t('configurationEditor.confirmSequence')}</Button>}>{t('configurationEditor.duplicateOrder')}</Alert>}{hasDraftRules && <Alert severity="info" sx={{ mx: 2.5, mb: 2 }}>{t('configurationEditor.saveBeforeReorder')}</Alert>}
       {selected.length > 0 && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} sx={{ px: 2, py: 1 }}>
         <Typography variant="body2">{t('configurationEditor.selection.count', { count: selected.length })}</Typography>
         <Button size="small" startIcon={<ContentCopyIcon />} disabled={busy} onClick={() => setCopyDrafts(selected)}>{t('configurationEditor.selection.copy')}</Button>
@@ -145,6 +157,7 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
     </Paper>
     <Stack direction="row" spacing={2}><Button component={Link} to={`/${kind}s`}>{t('configurationEditor.cancel')}</Button><Button variant="contained" startIcon={<SaveIcon />} disabled={busy || !name.trim()} onClick={submit}>{isNew ? t("configurationEditor.create", { kind: kindLabel }) : t("configurationEditor.saveConfiguration")}</Button></Stack>
     <Drawer anchor="right" open={selectedRule !== null} onClose={() => setSelectedRule(null)} PaperProps={{ sx: { width: { xs: '100%', sm: 620 }, p: 3 } }}>{selectedRule !== null && rules[selectedRule] && <Stack spacing={2}><Stack direction="row" justifyContent="space-between" alignItems="center"><Box><Typography variant="h6">{rules[selectedRule].name || t('configurationEditor.newRule')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.individualRule', { number: selectedRule + 1 })}</Typography></Box><Button onClick={() => setSelectedRule(null)}>{t('configurationEditor.close')}</Button></Stack><Button sx={{ alignSelf: 'flex-start' }} startIcon={<ContentCopyIcon />} disabled={busy} onClick={() => setCopyDrafts([rules[selectedRule]])}>{t('configurationEditor.copy.title')}</Button><RuleEditor rule={rules[selectedRule]} index={selectedRule} kind={kind} types={types.data!} error={saveRule.isError && saveRule.variables?.index === selectedRule ? xpathRuleError(t, saveRule.error) ?? saveRule.error.message : ruleErrors[selectedRule]} onChange={updateRule} onDelete={() => requestRemoveRule(selectedRule)} onSave={!isNew ? () => saveRule.mutate({ index: selectedRule, rule: rules[selectedRule] }) : undefined} saving={busy} /><RuleSamplePanel key={selectedRule} client={client} kind={kind} rule={rules[selectedRule]} /></Stack>}</Drawer>
+    {addingRule && <RuleTypePicker kind={kind} types={types.data ?? []} onChoose={addRule} onClose={() => setAddingRule(false)} />}
     {copyDrafts && <CopyRuleDialog client={client} kind={kind} sourceId={isNew ? undefined : id}
       drafts={copyDrafts} savedRules={detail.data?.rules ?? []} onClose={() => setCopyDrafts(null)} />}
     {deleteSelection && <DeleteRulesDialog client={client} kind={kind} profileId={isNew ? undefined : id}
@@ -156,8 +169,11 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
 function RuleEditor({ rule, index, kind, types, error, onChange, onDelete, onSave, saving }: { rule: Rule; index: number; kind: Kind; types: RuleType[]; error?: string; onChange: (index: number, patch: Partial<Rule>) => void; onDelete: () => void; onSave?: () => void; saving: boolean }) {
   const { t } = useTranslation()
   const ruleType = types.find(type => type.typeId === rule.typeId)
-  const selectType = (typeId: string) => {
-    const nextType = types.find(type => type.typeId === typeId)
+  const [choosingType, setChoosingType] = useState(false)
+  const selectType = (nextType: RuleType) => {
+    setChoosingType(false)
+    const typeId = nextType.typeId
+    if (typeId === rule.typeId) return
     const patch: Partial<Rule> = { typeId, className: undefined, configuration: defaultConfiguration(nextType) }
     if (typeId === singleVocabularyType) patch.quantifier = 'ONE_ONLY'
     if (typeId === xpathType) patch.quantifier = 'ONE_OR_MORE'
@@ -170,12 +186,21 @@ function RuleEditor({ rule, index, kind, types, error, onChange, onDelete, onSav
     {['ZERO_ONLY', 'ONE_ONLY', 'ZERO_OR_MORE', 'ONE_OR_MORE', 'ALL'].map(value =>
       <MenuItem key={value} value={value}>{t(`configurationEditor.quantifiers.${value}`)}</MenuItem>)}
   </TextField>
-  return <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}><Stack spacing={2}><Stack direction="row" justifyContent="space-between"><Typography variant="subtitle1">{t("configurationEditor.rules")} {index + 1}</Typography><Button color="error" size="small" startIcon={<DeleteIcon />} onClick={onDelete}>{t("configurationEditor.remove")}</Button></Stack><TextField select label={t("configurationEditor.type")} value={rule.typeId} onChange={event => selectType(event.target.value)}>{types.map(type => <MenuItem key={type.typeId} value={type.typeId}>{type.name}</MenuItem>)}</TextField><TextField label={t("configurationEditor.name")} value={rule.name} onChange={event => onChange(index, { name: event.target.value })} required /><TextField label={t("configurationEditor.description")} value={rule.description || ''} onChange={event => onChange(index, { description: event.target.value })} />
+  return <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}><Stack spacing={2}><Stack direction="row" justifyContent="space-between"><Typography variant="subtitle1">{t("configurationEditor.rules")} {index + 1}</Typography><Button color="error" size="small" startIcon={<DeleteIcon />} onClick={onDelete}>{t("configurationEditor.remove")}</Button></Stack>
+    <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
+      <Box><Typography variant="caption" color="text.secondary">{t('configurationEditor.type')}</Typography>
+        <Typography>{ruleType?.name ?? (rule.typeId || t('configurationEditor.unavailableType'))}</Typography></Box>
+      <Button variant="outlined" disabled={saving} onClick={() => setChoosingType(true)}>{t('configurationEditor.catalog.change')}</Button>
+    </Stack>
+    {choosingType && <RuleTypePicker kind={kind} types={types} currentType={rule.typeId} onChoose={selectType} onClose={() => setChoosingType(false)} />}
+    <TextField label={t("configurationEditor.name")} value={rule.name} onChange={event => onChange(index, { name: event.target.value })} required /><TextField label={t("configurationEditor.description")} value={rule.description || ''} onChange={event => onChange(index, { description: event.target.value })} />
     {kind === 'validator' && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}><FormControlLabel control={<Checkbox checked={Boolean(rule.mandatory)} onChange={event => onChange(index, { mandatory: event.target.checked })} />} label={t("configurationEditor.mandatory")} />{!isXPath && quantifierField}</Stack>}
     {error && <Alert severity="error">{error}</Alert>}
     {ruleType ? <><Typography variant="subtitle2">{t("configurationEditor.specificConfiguration", { name: ruleType.name })}</Typography>{ruleType.help && <Alert severity="info">{ruleType.help}</Alert>}{isXPath
       ? <XPathRuleFields key={index} rule={rule} ruleType={ruleType} onChange={patch => onChange(index, patch)} />
-      : <Form translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={ruleType.uiSchema} validator={validator} formData={rule.configuration} liveValidate showErrorList={false} onChange={event => onChange(index, { configuration: event.formData || {} })}><span /></Form>}</> : <Alert severity="warning">{t("configurationEditor.typeUnavailable")}</Alert>}
+      : <Form key={rule.typeId} translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={occurrenceRuleTypes.has(rule.typeId)
+        ? { ...ruleType.uiSchema, expression: { 'ui:widget': OccurrenceSelectorWidget }, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
+        : ruleType.uiSchema} validator={validator} formData={rule.configuration} liveValidate showErrorList={false} onChange={event => onChange(index, { configuration: event.formData || {} })}><span /></Form>}</> : <Alert severity="warning">{t("configurationEditor.typeUnavailable")}</Alert>}
     {onSave ? <Button variant="contained" startIcon={<SaveIcon />} disabled={saving || !rule.typeId || !rule.name.trim() || Boolean(xpathDraftIssue(rule))} onClick={onSave}>{t("configurationEditor.saveRule")}</Button> : <Alert severity="info">{t("configurationEditor.saveFirst", { kind: t(`configuration.${kind}`) })}</Alert>}
   </Stack></Paper>
 }

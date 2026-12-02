@@ -1,3 +1,4 @@
+import { occurrenceRuleTypes } from './xoai-selector'
 import { deepEquals } from '@rjsf/utils'
 import type { Rule } from '../../api/types'
 
@@ -23,7 +24,7 @@ export function xpathConditionDraft({ typeId, configuration }: Pick<Rule, 'typeI
 }
 
 export function xpathDraftIssue(rule: Pick<Rule, 'typeId' | 'configuration'>) {
-  if (rule.typeId !== xpathType) return null
+  if (rule.typeId !== xpathType && !occurrenceRuleTypes.has(rule.typeId)) return null
   if (xpathConditionDraft(rule) === '') return 'conditionRequired'
   const { expression } = rule.configuration
   if (typeof expression !== 'string' || !expression.trim()) return 'expressionRequired'

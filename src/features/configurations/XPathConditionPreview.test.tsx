@@ -112,7 +112,7 @@ it('only enables conditional XPath drafts and translates errors without producin
   fireEvent.click(button()!)
   expect(await screen.findByText(i18n.t('configurationEditor.xpath.form.conditionRequired'))).toBeVisible()
   fireEvent.click(button()!)
-  expect(await screen.findByText('Revisá el prefijo y su URI en «Espacios de nombres».')).toBeVisible()
+  expect(await screen.findByText('Revisá el prefijo y su URI en «Prefijos XPath personalizados (opcional)».')).toBeVisible()
   expect(screen.queryByText('No aplica a este registro')).toBeNull()
   expect(screen.queryByText('No cumple')).toBeNull()
 })

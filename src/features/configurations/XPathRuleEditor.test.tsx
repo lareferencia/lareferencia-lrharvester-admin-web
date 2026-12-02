@@ -43,6 +43,11 @@ async function openRule(rule?: Rule) {
     <Routes><Route path="/:id" element={<ConfigurationEditPage client={client} kind="validator" />} /></Routes>
   </MemoryRouter></QueryClientProvider>)
   fireEvent.click(await screen.findByRole('button', { name: rule ? 'Editar regla' : 'Añadir regla' }))
+  if (!rule) {
+    const picker = within(await screen.findByRole('dialog', { name: 'Elegir regla de validación' }))
+    fireEvent.click(picker.getByRole('button', { name: 'XPath' }))
+    fireEvent.click(picker.getByRole('button', { name: 'Usar esta regla' }))
+  }
   return { editor: within(await screen.findByRole('dialog')), saveConfigurationRule, createValidator }
 }
 
@@ -59,7 +64,7 @@ it('starts a new XPath rule in existence mode and keeps the expression when the 
   expect(editor.getByText('Ejemplo XOAI para buscar al menos un título')).toBeVisible()
   expect(editor.getByRole('combobox', { name: 'A qué registros se aplica' })).toHaveTextContent('A todos los registros')
   expect(editor.queryByRole('textbox', { name: /Aplicar cuando/ })).toBeNull()
-  expect(editor.getByRole('button', { name: 'Espacios de nombres' })).toHaveAttribute('aria-expanded', 'false')
+  expect(editor.getByRole('button', { name: 'Prefijos XPath personalizados (opcional)' })).toHaveAttribute('aria-expanded', 'false')
   fireEvent.change(editor.getByRole('textbox', { name: /Qué nodos buscar/ }), { target: { value: '//dc:title' } })
   fireEvent.mouseDown(criterion)
   const options = within(await screen.findByRole('listbox'))
@@ -106,7 +111,7 @@ it('restores a conditional draft when re-enabled, excludes it for all records an
   fireEvent.change(condition(), { target: { value: '' } })
   expect(editor.getByRole('button', { name: 'Guardar esta regla' })).toBeDisabled()
   await choose('A qué registros se aplica', 'A todos los registros')
-  fireEvent.click(editor.getByRole('button', { name: 'Espacios de nombres' }))
+  expect(editor.getByRole('button', { name: 'Prefijos XPath personalizados (opcional)' })).toHaveAttribute('aria-expanded', 'true')
   const prefix = editor.getByDisplayValue('custom')
   fireEvent.change(prefix, { target: { value: 'catalog' } })
   fireEvent.blur(prefix)

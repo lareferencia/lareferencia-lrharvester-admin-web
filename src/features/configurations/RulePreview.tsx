@@ -1,3 +1,5 @@
+import { SelectionPreview } from './OccurrenceSelector'
+import { occurrenceRuleTypes } from './xoai-selector'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Alert, Button, ButtonGroup, Stack, Typography } from '@mui/material'
@@ -55,6 +57,7 @@ export function RulePreview({ client, kind, snapshot, xml, request, draftError }
   return <Stack spacing={1.5} sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
     <Typography component="h4" variant="subtitle1">{t(prefix + 'runStep')}</Typography>
     {kind === 'transformer' && <Typography variant="body2" color="text.secondary">{t(prefix + 'transformHelp')}</Typography>}
+    {occurrenceRuleTypes.has(request.typeId) && <SelectionPreview client={client} snapshot={snapshot} request={request} />}
     {kind === 'validator' && <XPathConditionPreview client={client} snapshot={snapshot} request={request} />}
     <Button variant="contained" disabled={preview.isPending || !request.typeId || Boolean(draftError)} onClick={() => preview.mutate(request)}>
       {t(prefix + (kind === 'validator' ? 'validate' : 'transform'))}

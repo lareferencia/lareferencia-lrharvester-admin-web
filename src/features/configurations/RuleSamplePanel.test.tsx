@@ -21,7 +21,7 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
     ? { valid: false, occurrences: [{ receivedValue: 'test value', valid: false }] }
     : { xml: '<transformed/>', xmlChanged: true, identifier: 'oai:test:first' })
   const client = {
-    ruleTypes: async () => [{ typeId: 'type', name: 'Test type', schema: { type: 'object', properties: { value: { type: 'string', title: 'Draft value' } } }, uiSchema: {} }],
+    ruleTypes: async () => [{ typeId: 'type', kind, name: 'Test type', schema: { type: 'object', properties: { value: { type: 'string', title: 'Draft value' } } }, uiSchema: {} }],
     sampleNetworks: async () => [{ id: 1, acronym: 'FIX', name: 'Fixture' }],
     sampleHarvests: async () => [{ id: 2, date: null }, { id: 1, date: null }],
     sampleRecord, previewRule,
@@ -31,6 +31,8 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
   </MemoryRouter></QueryClientProvider>)
 
   fireEvent.click(await screen.findByRole('button', { name: i18n.t('configurationEditor.addRule') }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Test type' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Usar esta regla' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Probar esta regla' }))
   expect(screen.getByRole('heading', { name: '1. Elegir el registro y cargar su XML' })).toBeVisible()
   expect(screen.getByText(/primer registro activo.*identificador OAI-PMH exacto/)).toBeVisible()
