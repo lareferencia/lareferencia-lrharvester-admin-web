@@ -118,3 +118,16 @@ it.each([
   expect(picker.getByText(example, { exact: false })).toBeVisible()
   expect(picker.getByRole('button', { name: action })).toBeVisible()
 })
+
+it.each([
+  ['es', length, 'Cómo usarla', 'Ejemplo'],
+  ['en', extension, 'How to use it', 'Example'],
+  ['pt', extension, 'Como usar', 'Exemplo'],
+] as const)('finds and displays the annotated instructions and example in %s', async (language, type, heading, exampleHeading) => {
+  await i18n.changeLanguage(language)
+  const guide = { task: 'other', usage: 'dc.identifier.uri', example: 'doi:10.1234/abc → https://doi.org/10.1234/abc' }
+  render(<RuleTypePicker kind={type.kind} types={[{ ...type, guide }]} onChoose={() => {}} onClose={() => {}} />)
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: guide.usage } })
+  fireEvent.click(screen.getByRole('button', { name: type.name }))
+  for (const text of [heading, guide.usage, exampleHeading, guide.example]) expect(screen.getByText(text)).toBeVisible()
+})

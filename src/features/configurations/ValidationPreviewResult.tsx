@@ -1,7 +1,7 @@
 import { Alert, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { RulePreviewRequest, RulePreviewResult, XPathEvaluation } from '../../api/types'
-import { occurrenceText } from './rule-panel-messages'
+import { EvaluationDetails, OccurrenceList } from './EvaluationDetails'
 
 const prefix = 'configurationEditor.preview.'
 type ValidationResult = Extract<RulePreviewResult, { valid: boolean }>
@@ -44,19 +44,15 @@ export function ValidationPreviewResult({ result, request, fieldValues }: {
     <Alert severity={!applicable ? 'info' : result.valid ? 'success' : 'warning'}>
       {applicable ? t(prefix + (result.valid ? 'passes' : 'fails')) : t('configurationEditor.xpath.notApplicable')}
     </Alert>
+    {applicable && result.explanation && <EvaluationDetails step={result.explanation} occurrences={entries} />}
     {result.xpath && <XPathDetails evaluation={result.xpath} applicable={applicable} request={request} />}
-    {applicable && !result.xpath && <>
+    {applicable && !result.xpath && !result.explanation && <>
       {hasMissingField && <Typography>{t(prefix + (values.length ? 'missingField' : 'noValues'))}</Typography>}
       {fieldValues && values.length > 0 && <Typography>
         {t(prefix + 'valueSummary', { total: values.length, valid: values.filter(entry => entry.valid).length })}
       </Typography>}
       {criterion && <Typography variant="body2">{criterion}</Typography>}
-      {values.length > 0 && <Stack component="ul" spacing={0.75} sx={{ m: 0, pl: 2.5 }}>
-        {values.map((entry, index) => <Typography component="li" key={index} variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-          {occurrenceText(t, entry)}
-          {(!entry.diagnostic || fieldValues) && <> · {t(prefix + (entry.valid ? 'accepted' : 'rejected'))}</>}
-        </Typography>)}
-      </Stack>}
+      <OccurrenceList entries={values} includeDiagnostics={fieldValues} />
     </>}
   </Stack>
 }

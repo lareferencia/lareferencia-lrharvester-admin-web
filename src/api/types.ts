@@ -58,6 +58,12 @@ export type ConditionPreviewRequest = Pick<RulePreviewRequest, 'identifier' | 'v
   namespaces?: Record<string, string>
 }
 export type RulePreviewOccurrence = { valid: boolean; receivedValue: string | null; diagnostic?: string }
+export type EvaluationStep = {
+  label: string
+  valid: boolean
+  children: EvaluationStep[]
+  values?: { offset: number; total: number; matched: number; quantifier: string }
+}
 export type XPathEvaluation = {
   condition: boolean | null
   booleanValue: boolean | null
@@ -65,7 +71,7 @@ export type XPathEvaluation = {
   sample: string[]
 }
 export type RulePreviewResult =
-  | { valid: boolean; applicable?: boolean; xpath?: XPathEvaluation; occurrences: RulePreviewOccurrence[] }
+  | { valid: boolean; applicable?: boolean; xpath?: XPathEvaluation; explanation?: EvaluationStep; occurrences: RulePreviewOccurrence[] }
   | { xml: string; xmlChanged: boolean; identifier: string }
 export type Rule = {
   id?: number; typeId: string; className?: string; name: string; description: string | null
@@ -83,7 +89,7 @@ export type RuleCapabilities = {
 
 export type RuleType = {
   capabilities?: RuleCapabilities
-  guide?: { task: string; example?: string; xoaiField?: string }
+  guide?: { task: string; usage?: string; example?: string; xoaiField?: string }
   typeId: string; kind: 'validator' | 'transformer'; className: string; name: string
   help: string | null; schema: Record<string, unknown>; uiSchema: Record<string, unknown>
 }
@@ -130,7 +136,7 @@ export type CommandType = 'RUN_ACTION' | 'RUN_ENABLED_ACTIONS' | 'CANCEL_ALL' | 
 export type CommandRequest = { type: CommandType; actionName?: string; incremental?: boolean }
 export type CommandReceipt = { requestId: string; networkId: number; command: CommandType; result: 'ACCEPTED' | 'REJECTED'; acceptedAt: string; runtimeUrl: string; message: string | null }
 export type BatchCommandReceipt = { requestId: string; acceptedAt: string; children: CommandReceipt[] }
-export type ApiProblem = { status?: number; title?: string; detail?: string; code?: string; field?: string; traceId?: string; violations?: Array<{ field: string; message: string }> }
+export type ApiProblem = { status?: number; title?: string; detail?: string; code?: string; field?: string; parameters?: Record<string, string | number>; traceId?: string; violations?: Array<{ field: string; message: string }> }
 
 export type ApplicationActionState = 'ENABLED' | 'DISABLED' | 'UNAVAILABLE' | 'INVALID_CONFIGURATION'
 export type ApplicationAction = {

@@ -28,7 +28,7 @@ export function RuleTypePicker({ kind, types, currentType, onChoose, onClose }: 
   const terms = normalizeSearch(query).split(/\s+/).filter(Boolean)
   const visible = entries.filter(entry => {
     if (task !== 'all' && entry.task !== task) return false
-    const text = [entry.type.name, entry.type.help, entry.example, entry.xoaiField, entry.type.typeId, t(key + entry.task),
+    const text = [entry.type.name, entry.type.help, entry.usage, entry.example, entry.xoaiField, entry.type.typeId, t(key + entry.task),
       ...entry.parameters.map(p => p.name + ' ' + p.description)].join(' ')
     const normalized = normalizeSearch(text)
     return terms.every(term => normalized.includes(term))
@@ -45,7 +45,7 @@ export function RuleTypePicker({ kind, types, currentType, onChoose, onClose }: 
     </Box>
     <DialogContent dividers sx={{ px: { xs: 2, sm: 3 }, bgcolor: 'grey.50' }}>
       {visible.length === 0 && <Typography role="status">{t(key + 'empty')}</Typography>}
-      {visible.map(({ type, example, xoaiField, parameters }) => {
+      {visible.map(({ type, usage, example, xoaiField, parameters }) => {
         const open = expanded === type.typeId
         const current = currentType === type.typeId
         const sectionId = titleId + '-' + type.typeId
@@ -66,7 +66,10 @@ export function RuleTypePicker({ kind, types, currentType, onChoose, onClose }: 
           </AccordionSummary>
           <AccordionDetails>
             {open && <Stack spacing={2} alignItems="flex-start">
-              {example && <Box><Typography variant="subtitle2">{t(key + 'usage')}</Typography><Typography variant="body2">{example}</Typography></Box>}
+              {usage && <Box><Typography variant="subtitle2">{t(key + 'usage')}</Typography>
+                <Typography variant="body2">{usage}</Typography></Box>}
+              {example && <Box sx={{ maxWidth: '100%' }}><Typography variant="subtitle2">{t(key + (usage ? 'example' : 'usage'))}</Typography>
+                <Typography variant="body2" sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{example}</Typography></Box>}
               {xoaiField && <Typography variant="body2">{t('configurationEditor.xpath.selector.catalogHint', {
                 field: xoaiField, generate: t('configurationEditor.xpath.selector.generate'),
                 panel: t('configurationEditor.sample.title'), test: t('configurationEditor.xpath.selector.test'),

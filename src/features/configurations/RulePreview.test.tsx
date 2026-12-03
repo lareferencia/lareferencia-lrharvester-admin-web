@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApiClient } from '../../api/client'
+import { ApiError } from '../../api/problem-detail'
 import type { RulePreviewRequest } from '../../api/types'
 import i18n from '../../i18n'
 import './configuration-editor-i18n'
@@ -107,4 +108,56 @@ it('shows the evaluated values with the verdict from a single validation', async
   expect(screen.getByText('Valores encontrados: 2 · Válidos: 1')).toBeVisible()
   expect(screen.getByText('pt · Válido')).toBeVisible()
   expect(screen.getByText('spa · Inválido')).toBeVisible()
+})
+
+it.each([['es', 'posición'], ['en', 'position'], ['pt', 'posição']])(
+  'shows the invalid field expression fragment and position in %s', async (language, positionLabel) => {
+    await i18n.changeLanguage(language)
+    const { previewRule } = renderPreview({ ...draft, typeId: 'validator--field-expression-validator-rule',
+      configuration: { expression: 'NOT campoMalEscrito' } })
+    previewRule.mockRejectedValue(new ApiError({ code: 'FIELD_EXPRESSION_OPERAND', field: 'expression',
+      parameters: { fragment: 'campoMalEscrito', position: 5 } }, 422))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('configurationEditor.preview.validate') }))
+    const error = await screen.findByRole('alert')
+    expect(error).toHaveTextContent('campoMalEscrito')
+    expect(error).toHaveTextContent(positionLabel + ' 5')
+  })
+
+it('renders an explanation from an unfamiliar rule using the shared occurrence list', async () => {
+  await i18n.changeLanguage('es')
+  const { previewRule } = renderPreview({ ...draft, typeId: 'extension--new-rule' })
+  previewRule.mockResolvedValue({
+    valid: true,
+    occurrences: [{ receivedValue: 'book', valid: true }, { receivedValue: 'book', valid: false }],
+    explanation: { label: 'OR', valid: true, children: [
+      { label: 'A', valid: true, children: [], values: { offset: 0, total: 1, matched: 1, quantifier: 'ONE_ONLY' } },
+      { label: 'B', valid: false, children: [], values: { offset: 1, total: 1, matched: 0, quantifier: 'ONE_ONLY' } },
+    ] },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Validar este XML' }))
+  expect(await screen.findByText('Cómo se evaluó')).toBeVisible()
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+  expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(['book · Coincide', 'book · No coincide'])
+  expect(screen.getByText('B').parentElement).toHaveTextContent('Falso')
+})
+
+it('distinguishes an empty value from an absent field and folds long occurrence lists', async () => {
+  await i18n.changeLanguage('es')
+  const { previewRule } = renderPreview({ ...draft, typeId: 'extension--new-rule' })
+  const values = ['', 'a', 'b', 'c', 'd', 'last']
+  previewRule.mockResolvedValue({
+    valid: true, occurrences: values.map(receivedValue => ({ receivedValue, valid: true })),
+    explanation: { label: 'AND', valid: true, children: [
+      { label: 'A', valid: true, children: [], values: { offset: 0, total: 6, matched: 6, quantifier: 'ALL' } },
+      { label: 'B', valid: true, children: [], values: { offset: 6, total: 0, matched: 0, quantifier: 'ALL' } },
+    ] },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Validar este XML' }))
+  expect(await screen.findByText('Cómo se evaluó')).toBeVisible()
+  expect(screen.getByText('Sin valor · Coincide')).toBeVisible()
+  expect(screen.getByText(/No se encontraron valores/)).toBeVisible()
+  const details = screen.getByText('Ver más (1)').closest('details')!
+  expect(details.open).toBe(false)
+  fireEvent.click(screen.getByText('Ver más (1)'))
+  expect(details.open).toBe(true)
 })

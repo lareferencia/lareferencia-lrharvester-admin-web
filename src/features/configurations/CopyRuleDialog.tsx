@@ -1,6 +1,6 @@
 import { Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
 import { RuleNames } from './RuleNames'
-import { xpathRuleError } from './rule-panel-messages'
+import { ruleConfigurationError } from './rule-panel-messages'
 import { hasRuleChanges, xpathDraftIssue } from './editor-rules'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -76,7 +76,7 @@ export function CopyRuleDialog({ client, kind, sourceId, drafts, capabilitiesFor
             renderInput={params => <TextField {...params} label={label('destination')} />}
           />}
         {profiles.isSuccess && !options.length && <Alert severity="info">{label('empty')}</Alert>}
-        {copy.isError && <Alert severity="error">{xpathRuleError(t, copy.error) ?? label(multiple ? 'multipleError' : 'copyError')}</Alert>}
+        {copy.isError && <Alert severity="error">{ruleConfigurationError(t, copy.error) ?? label(multiple ? 'multipleError' : 'copyError')}</Alert>}
       </Stack>}
     </DialogContent>
     <DialogActions>
