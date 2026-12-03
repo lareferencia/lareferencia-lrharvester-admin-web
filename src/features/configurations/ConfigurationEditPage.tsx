@@ -1,5 +1,4 @@
 import { OccurrenceSelectorWidget } from './OccurrenceSelector'
-import { occurrenceRuleTypes } from './xoai-selector'
 import { translateFormString, translateFormErrors } from '../../i18n/forms'
 import AddIcon from '@mui/icons-material/Add'
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined'
@@ -16,7 +15,7 @@ import './configuration-editor-i18n'
 import { RuleTypePicker } from './RuleTypePicker'
 import { ConfigurationRulesTable, selectionKey } from './ConfigurationRulesTable'
 import { DeleteRulesDialog } from './DeleteRulesDialog'
-import { displayedQuantifier, reconcileRules, singleVocabularyType, xpathDraftIssue, xpathType } from './editor-rules'
+import { displayedQuantifier, reconcileRules, xpathDraftIssue } from './editor-rules'
 import { XPathNamespaces } from './XPathNamespaces'
 import { XPathRuleFields } from './XPathRuleFields'
 import { xpathRuleError } from './rule-panel-messages'
@@ -120,15 +119,16 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
   const addRule = (type: RuleType) => {
     const draft = { ...blankRule(type.typeId), configuration: defaultConfiguration(type),
       runOrder: rules.reduce((max, rule) => Math.max(max, rule.runOrder ?? 0), -1) + 1 }
-    if (type.typeId === singleVocabularyType) draft.quantifier = 'ONE_ONLY'
+    if (type.capabilities?.fixedQuantifier) draft.quantifier = type.capabilities.fixedQuantifier
     setRules(current => [...current, draft])
     setAddingRule(false)
     setSelectedRule(rules.length)
   }
+  const capabilitiesFor = (rule: Rule) => types.data?.find(type => type.typeId === rule.typeId)?.capabilities
   const submit = () => {
     const errors: Record<number, string> = {}
     if (isNew) rules.forEach((rule, index) => {
-      const issue = xpathDraftIssue(rule)
+      const issue = xpathDraftIssue(rule, capabilitiesFor(rule))
       if (!rule.typeId || !rule.name.trim()) errors[index] = t('configurationEditor.incompleteRule')
       else if (issue) errors[index] = t(`configurationEditor.xpath.form.${issue}`)
     })
@@ -156,9 +156,9 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
         onMove={moveRule} onEdit={setSelectedRule} onCopy={rule => setCopyDrafts([rule])} onRemove={requestRemoveRule} />
     </Paper>
     <Stack direction="row" spacing={2}><Button component={Link} to={`/${kind}s`}>{t('configurationEditor.cancel')}</Button><Button variant="contained" startIcon={<SaveIcon />} disabled={busy || !name.trim()} onClick={submit}>{isNew ? t("configurationEditor.create", { kind: kindLabel }) : t("configurationEditor.saveConfiguration")}</Button></Stack>
-    <Drawer anchor="right" open={selectedRule !== null} onClose={() => setSelectedRule(null)} PaperProps={{ sx: { width: { xs: '100%', sm: 620 }, p: 3 } }}>{selectedRule !== null && rules[selectedRule] && <Stack spacing={2}><Stack direction="row" justifyContent="space-between" alignItems="center"><Box><Typography variant="h6">{rules[selectedRule].name || t('configurationEditor.newRule')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.individualRule', { number: selectedRule + 1 })}</Typography></Box><Button onClick={() => setSelectedRule(null)}>{t('configurationEditor.close')}</Button></Stack><Button sx={{ alignSelf: 'flex-start' }} startIcon={<ContentCopyIcon />} disabled={busy} onClick={() => setCopyDrafts([rules[selectedRule]])}>{t('configurationEditor.copy.title')}</Button><RuleEditor rule={rules[selectedRule]} index={selectedRule} kind={kind} types={types.data!} error={saveRule.isError && saveRule.variables?.index === selectedRule ? xpathRuleError(t, saveRule.error) ?? saveRule.error.message : ruleErrors[selectedRule]} onChange={updateRule} onDelete={() => requestRemoveRule(selectedRule)} onSave={!isNew ? () => saveRule.mutate({ index: selectedRule, rule: rules[selectedRule] }) : undefined} saving={busy} /><RuleSamplePanel key={selectedRule} client={client} kind={kind} rule={rules[selectedRule]} /></Stack>}</Drawer>
+    <Drawer anchor="right" open={selectedRule !== null} onClose={() => setSelectedRule(null)} PaperProps={{ sx: { width: { xs: '100%', sm: 620 }, p: 3 } }}>{selectedRule !== null && rules[selectedRule] && <Stack spacing={2}><Stack direction="row" justifyContent="space-between" alignItems="center"><Box><Typography variant="h6">{rules[selectedRule].name || t('configurationEditor.newRule')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.individualRule', { number: selectedRule + 1 })}</Typography></Box><Button onClick={() => setSelectedRule(null)}>{t('configurationEditor.close')}</Button></Stack><Button sx={{ alignSelf: 'flex-start' }} startIcon={<ContentCopyIcon />} disabled={busy} onClick={() => setCopyDrafts([rules[selectedRule]])}>{t('configurationEditor.copy.title')}</Button><RuleEditor rule={rules[selectedRule]} index={selectedRule} kind={kind} types={types.data!} error={saveRule.isError && saveRule.variables?.index === selectedRule ? xpathRuleError(t, saveRule.error) ?? saveRule.error.message : ruleErrors[selectedRule]} onChange={updateRule} onDelete={() => requestRemoveRule(selectedRule)} onSave={!isNew ? () => saveRule.mutate({ index: selectedRule, rule: rules[selectedRule] }) : undefined} saving={busy} /><RuleSamplePanel capabilities={capabilitiesFor(rules[selectedRule])} key={selectedRule} client={client} kind={kind} rule={rules[selectedRule]} /></Stack>}</Drawer>
     {addingRule && <RuleTypePicker kind={kind} types={types.data ?? []} onChoose={addRule} onClose={() => setAddingRule(false)} />}
-    {copyDrafts && <CopyRuleDialog client={client} kind={kind} sourceId={isNew ? undefined : id}
+    {copyDrafts && <CopyRuleDialog capabilitiesFor={capabilitiesFor} client={client} kind={kind} sourceId={isNew ? undefined : id}
       drafts={copyDrafts} savedRules={detail.data?.rules ?? []} onClose={() => setCopyDrafts(null)} />}
     {deleteSelection && <DeleteRulesDialog client={client} kind={kind} profileId={isNew ? undefined : id}
       rules={deleteSelection} onClose={() => setDeleteSelection(null)} onDeleted={finishSelectionDeletion} />}
@@ -175,13 +175,14 @@ function RuleEditor({ rule, index, kind, types, error, onChange, onDelete, onSav
     const typeId = nextType.typeId
     if (typeId === rule.typeId) return
     const patch: Partial<Rule> = { typeId, className: undefined, configuration: defaultConfiguration(nextType) }
-    if (typeId === singleVocabularyType) patch.quantifier = 'ONE_ONLY'
-    if (typeId === xpathType) patch.quantifier = 'ONE_OR_MORE'
+    if (nextType.capabilities?.xpathAssertion) patch.quantifier = 'ONE_OR_MORE'
+    if (nextType.capabilities?.fixedQuantifier) patch.quantifier = nextType.capabilities.fixedQuantifier
     onChange(index, patch)
   }
-  const isXPath = rule.typeId === xpathType
-  const quantifierField = <TextField select fullWidth disabled={rule.typeId === singleVocabularyType}
-    label={t('configurationEditor.quantifier')} value={displayedQuantifier(rule) || 'ONE_OR_MORE'}
+  const capabilities = ruleType?.capabilities
+  const isXPath = capabilities?.xpathAssertion
+  const quantifierField = <TextField select fullWidth disabled={Boolean(capabilities?.fixedQuantifier)}
+    label={t('configurationEditor.quantifier')} value={displayedQuantifier(rule, capabilities) || 'ONE_OR_MORE'}
     onChange={event => onChange(index, { quantifier: event.target.value })}>
     {['ZERO_ONLY', 'ONE_ONLY', 'ZERO_OR_MORE', 'ONE_OR_MORE', 'ALL'].map(value =>
       <MenuItem key={value} value={value}>{t(`configurationEditor.quantifiers.${value}`)}</MenuItem>)}
@@ -198,21 +199,20 @@ function RuleEditor({ rule, index, kind, types, error, onChange, onDelete, onSav
     {error && <Alert severity="error">{error}</Alert>}
     {ruleType ? <><Typography variant="subtitle2">{t("configurationEditor.specificConfiguration", { name: ruleType.name })}</Typography>{ruleType.help && <Alert severity="info">{ruleType.help}</Alert>}{isXPath
       ? <XPathRuleFields key={index} rule={rule} ruleType={ruleType} onChange={patch => onChange(index, patch)} />
-      : <Form key={rule.typeId} translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={occurrenceRuleTypes.has(rule.typeId)
+      : <Form key={rule.typeId} translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={capabilities?.occurrenceSelector
         ? { ...ruleType.uiSchema, expression: { 'ui:widget': OccurrenceSelectorWidget }, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
         : ruleType.uiSchema} validator={validator} formData={rule.configuration} liveValidate showErrorList={false} onChange={event => onChange(index, { configuration: event.formData || {} })}><span /></Form>}</> : <Alert severity="warning">{t("configurationEditor.typeUnavailable")}</Alert>}
-    {onSave ? <Button variant="contained" startIcon={<SaveIcon />} disabled={saving || !rule.typeId || !rule.name.trim() || Boolean(xpathDraftIssue(rule))} onClick={onSave}>{t("configurationEditor.saveRule")}</Button> : <Alert severity="info">{t("configurationEditor.saveFirst", { kind: t(`configuration.${kind}`) })}</Alert>}
+    {onSave ? <Button variant="contained" startIcon={<SaveIcon />} disabled={saving || !rule.typeId || !rule.name.trim() || Boolean(xpathDraftIssue(rule, capabilities))} onClick={onSave}>{t("configurationEditor.saveRule")}</Button> : <Alert severity="info">{t("configurationEditor.saveFirst", { kind: t(`configuration.${kind}`) })}</Alert>}
   </Stack></Paper>
 }
 
 function defaultConfiguration(type: RuleType | undefined): Record<string, unknown> {
   const properties = type?.schema.properties
   if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return {}
-  const defaults = Object.fromEntries(Object.entries(properties as Record<string, unknown>).flatMap(([key, value]) => {
+  return Object.fromEntries(Object.entries(properties as Record<string, unknown>).flatMap(([key, value]) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return []
-    const defaultValue = (value as Record<string, unknown>).default
+    const field = value as Record<string, unknown>
+    const defaultValue = field['x-initial-value'] ?? field.default
     return defaultValue === undefined ? [] : [[key, defaultValue]]
   }))
-  // Only new XPath rules start with an existence check. Existing rules use the stored mode.
-  return type?.typeId === xpathType ? { ...defaults, mode: 'NODE_COUNT' } : defaults
 }

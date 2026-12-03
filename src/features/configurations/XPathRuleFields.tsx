@@ -26,7 +26,7 @@ export function XPathRuleFields({ rule, ruleType, onChange }: Props) {
   const { configuration } = rule
   const criterion = xpathCriterion(rule)
   const boolean = criterion === 'BOOLEAN'
-  const issue = xpathDraftIssue(rule)
+  const issue = xpathDraftIssue(rule, ruleType.capabilities)
   const condition = xpathConditionDraft(rule)
   const conditional = condition !== undefined
   const previousCondition = useRef('')

@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { ApiClient } from '../../api/client'
 import i18n from '../../i18n'
 import { ConfigurationEditPage } from './ConfigurationEditPage'
-import { occurrenceRuleTypes, xoaiToXPath } from './xoai-selector'
+import { xoaiToXPath } from './xoai-selector'
 
 afterEach(cleanup)
 
@@ -23,7 +23,7 @@ it.each([
     expression: { type: 'string' }, namespaces: { type: 'object', additionalProperties: { type: 'string' } },
   } }
   const client = {
-    ruleTypes: async () => [{ typeId, kind, schema, uiSchema: {}, name: 'XPath' }],
+    ruleTypes: async () => [{ typeId, kind, capabilities: { occurrenceSelector: true }, schema, uiSchema: {}, name: 'XPath' }],
     [kind]: async () => ({ id: 1, name: 'Perfil', rules }),
   } as unknown as ApiClient
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/1']}>
@@ -42,11 +42,11 @@ it.each([
   }
 })
 
-it.each([...occurrenceRuleTypes])('generates, edits and previews the draft selector in %s', async typeId => {
+it.each(['validator', 'transformer'] as const)('generates, edits and previews the draft selector in %s', async kind => {
   await i18n.changeLanguage('es')
-  const kind = typeId.startsWith('validator--') ? 'validator' : 'transformer'
+  const typeId = kind + '--extension-probe'
   const rule = { id: 2, name: 'Test', typeId, configuration: {}, quantifier: 'ALL', runOrder: 0 }
-  const type = { typeId, kind, name: 'Test XPath', schema: { type: 'object', properties: {
+  const type = { typeId, kind, capabilities: { occurrenceSelector: true }, name: 'Test XPath', schema: { type: 'object', properties: {
     expression: { type: 'string' },
   } }, uiSchema: {} }
   const previewSelection = vi.fn().mockResolvedValue({ count: 1, sample: ['Libro'] })

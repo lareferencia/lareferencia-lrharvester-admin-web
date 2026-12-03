@@ -2,7 +2,6 @@ import { Alert, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { RulePreviewRequest, RulePreviewResult, XPathEvaluation } from '../../api/types'
 import { occurrenceText } from './rule-panel-messages'
-import { occurrenceRuleTypes } from './xoai-selector'
 
 const prefix = 'configurationEditor.preview.'
 type ValidationResult = Extract<RulePreviewResult, { valid: boolean }>
@@ -29,21 +28,14 @@ function XPathDetails({ evaluation, applicable, request }: {
   </Stack>
 }
 
-// Field-content validators report one entry per selected value. Other validators
-// may report a whole vocabulary or several expression operands in a single entry.
-function reportsIndividualValues(typeId: string) {
-  return occurrenceRuleTypes.has(typeId) || typeId.endsWith('-field-content-validator-rule')
-    || typeId === 'validator--urlexist-field-validator-rule'
-}
-
-export function ValidationPreviewResult({ result, request }: {
+export function ValidationPreviewResult({ result, request, fieldValues }: {
+  fieldValues: boolean
   result: ValidationResult
   request: RulePreviewRequest
 }) {
   const { t } = useTranslation()
   const applicable = result.applicable !== false
   const entries = result.occurrences
-  const fieldValues = reportsIndividualValues(request.typeId)
   const values = entries.filter(entry => entry.diagnostic !== 'NO_OCCURRENCES')
   const hasMissingField = values.length < entries.length
   const criterion = fieldValues

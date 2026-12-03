@@ -5,14 +5,14 @@ import { Accordion, AccordionDetails, AccordionSummary, Alert, Autocomplete, But
 import ExpandMore from '@mui/icons-material/ExpandMore'
 import type { ApiClient } from '../../api/client'
 import { rulePanelError } from './rule-panel-messages'
-import type { Rule, SampleVersion } from '../../api/types'
+import type { Rule, RuleCapabilities, SampleVersion } from '../../api/types'
 import { RulePreview } from './RulePreview'
 import { xpathDraftIssue } from './editor-rules'
 
-type Props = { client: ApiClient; kind: 'validator' | 'transformer'; rule: Rule }
+type Props = { client: ApiClient; kind: 'validator' | 'transformer'; rule: Rule; capabilities?: RuleCapabilities }
 const prefix = 'configurationEditor.sample.'
 
-export function RuleSamplePanel({ client, kind, rule }: Props) {
+export function RuleSamplePanel({ client, kind, capabilities, rule }: Props) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [network, setNetwork] = useState<number>()
@@ -32,12 +32,12 @@ export function RuleSamplePanel({ client, kind, rule }: Props) {
         onChange={(_, option) => setNetwork(option?.id)}
         renderInput={params => <TextField {...params} label={t(prefix + 'network')} />} />
       {networks.data?.length === 0 && <Alert severity="info">{t(prefix + 'empty')}</Alert>}
-      {network && <HarvestPicker key={network} network={network} client={client} kind={kind} rule={rule} />}
+      {network && <HarvestPicker key={network} network={network} client={client} kind={kind} capabilities={capabilities} rule={rule} />}
     </Stack></AccordionDetails>
   </Accordion>
 }
 
-function HarvestPicker({ client, kind, rule, network }: Props & { network: number }) {
+function HarvestPicker({ client, kind, capabilities, rule, network }: Props & { network: number }) {
   const { t, i18n } = useTranslation()
   const [selection, select] = useState<number>()
   const harvests = useQuery({ queryKey: ['sample-harvests', network], queryFn: () => client.sampleHarvests(network) })
@@ -52,11 +52,11 @@ function HarvestPicker({ client, kind, rule, network }: Props & { network: numbe
         #{snapshot.id} {snapshot.date && new Date(snapshot.date).toLocaleString(i18n.language)}
       </MenuItem>)}
     </TextField>
-    <RecordPicker key={id} snapshot={id} client={client} kind={kind} rule={rule} />
+    <RecordPicker key={id} snapshot={id} client={client} kind={kind} capabilities={capabilities} rule={rule} />
   </>
 }
 
-function RecordPicker({ client, kind, rule, snapshot }: Props & { snapshot: number }) {
+function RecordPicker({ client, kind, capabilities, rule, snapshot }: Props & { snapshot: number }) {
   const { t } = useTranslation()
   const [input, setInput] = useState('')
   const [identifier, select] = useState('')
@@ -74,17 +74,17 @@ function RecordPicker({ client, kind, rule, snapshot }: Props & { snapshot: numb
     </form>
     {record.isLoading && <LinearProgress />}
     {record.isError && <Alert severity="warning">{rulePanelError(t, record.error, 'record')}</Alert>}
-    {record.data && <XmlSelection key={record.data.identifier} client={client} kind={kind} rule={rule} snapshot={snapshot} record={record.data} />}
+    {record.data && <XmlSelection key={record.data.identifier} client={client} kind={kind} capabilities={capabilities} rule={rule} snapshot={snapshot} record={record.data} />}
   </>
 }
 
-function XmlSelection({ client, kind, rule, snapshot, record }: Props & {
+function XmlSelection({ client, kind, capabilities, rule, snapshot, record }: Props & {
   snapshot: number; record: Awaited<ReturnType<ApiClient['sampleRecord']>>
 }) {
   const { t } = useTranslation()
   const [version, setVersion] = useState<SampleVersion>(kind === 'validator' && record.publishedAvailable ? 'PUBLISHED' : 'ORIGINAL')
   const [loaded, setLoaded] = useState(false)
-  const draftIssue = xpathDraftIssue(rule)
+  const draftIssue = xpathDraftIssue(rule, capabilities)
   const xml = useQuery({ queryKey: ['sample-xml', snapshot, record.identifier, version],
     queryFn: () => client.sampleRecord(snapshot, record.identifier, version), enabled: loaded, retry: false, staleTime: Infinity })
   return <>
@@ -104,7 +104,7 @@ function XmlSelection({ client, kind, rule, snapshot, record }: Props & {
     </Button>
     {xml.isFetching && <LinearProgress />}
     {loaded && xml.error && <Alert severity="error">{rulePanelError(t, xml.error, 'xml')}</Alert>}
-    {loaded && !xml.error && xml.data?.xml && xml.data.hash && <RulePreview key={xml.data.hash}
+    {loaded && !xml.error && xml.data?.xml && xml.data.hash && <RulePreview capabilities={capabilities} key={xml.data.hash}
       client={client} kind={kind} snapshot={snapshot} xml={xml.data.xml}
       draftError={draftIssue ? t(`configurationEditor.xpath.form.${draftIssue}`) : undefined}
       request={{ identifier: record.identifier, version, hash: xml.data.hash, typeId: rule.typeId,

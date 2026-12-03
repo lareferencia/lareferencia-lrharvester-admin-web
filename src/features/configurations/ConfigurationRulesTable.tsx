@@ -59,7 +59,7 @@ export function ConfigurationRulesTable({ kind, rules, types, errors, busy, canR
       const key = selectionKey(rule, index)
       const name = rule.name || label('unnamed')
       const type = types.find(item => item.typeId === rule.typeId)
-      const quantifier = displayedQuantifier(rule)
+      const quantifier = displayedQuantifier(rule, type?.capabilities)
       return <TableRow key={key} hover selected={selectedRule === index || checked.has(key)}>
         <TableCell padding="checkbox">
           <Checkbox size="small" checked={checked.has(key)} disabled={busy} onChange={() => onToggle(key)}

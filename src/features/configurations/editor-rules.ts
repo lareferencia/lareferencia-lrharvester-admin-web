@@ -1,9 +1,6 @@
-import { occurrenceRuleTypes } from './xoai-selector'
 import { deepEquals } from '@rjsf/utils'
-import type { Rule } from '../../api/types'
+import type { Rule, RuleCapabilities } from '../../api/types'
 
-export const xpathType = 'validator--xpath-validator-rule'
-export const singleVocabularyType = 'validator--single-accepted-vocabulary-validator-rule'
 export const xpathCriteria = ['ONE_OR_MORE', 'ONE_ONLY', 'ZERO_ONLY', 'BOOLEAN'] as const
 export type XPathCriterion = typeof xpathCriteria[number]
 
@@ -13,8 +10,7 @@ export function xpathCriterion(rule: Rule): XPathCriterion {
   return 'ONE_OR_MORE'
 }
 
-export function xpathConditionDraft({ typeId, configuration }: Pick<Rule, 'typeId' | 'configuration'>) {
-  if (typeId !== xpathType) return undefined
+export function xpathConditionDraft({ configuration }: Pick<Rule, 'configuration'>) {
   const { applyWhen } = configuration
   if (typeof applyWhen === 'string' && applyWhen.trim()) return applyWhen
   // An explicitly undefined value represents an empty conditional draft. Persisted blank,
@@ -23,18 +19,17 @@ export function xpathConditionDraft({ typeId, configuration }: Pick<Rule, 'typeI
   return undefined
 }
 
-export function xpathDraftIssue(rule: Pick<Rule, 'typeId' | 'configuration'>) {
-  if (rule.typeId !== xpathType && !occurrenceRuleTypes.has(rule.typeId)) return null
-  if (xpathConditionDraft(rule) === '') return 'conditionRequired'
+export function xpathDraftIssue(rule: Pick<Rule, 'configuration'>, capabilities?: RuleCapabilities) {
+  if (!capabilities?.xpathAssertion && !capabilities?.occurrenceSelector) return null
+  if (capabilities.xpathAssertion && xpathConditionDraft(rule) === '') return 'conditionRequired'
   const { expression } = rule.configuration
   if (typeof expression !== 'string' || !expression.trim()) return 'expressionRequired'
   return null
 }
 
-export function displayedQuantifier(rule: Rule) {
-  if (rule.typeId === xpathType && rule.configuration.mode !== 'NODE_COUNT') return null
-  if (rule.typeId === singleVocabularyType) return 'ONE_ONLY'
-  return rule.quantifier
+export function displayedQuantifier(rule: Rule, capabilities?: RuleCapabilities) {
+  if (capabilities?.xpathAssertion && rule.configuration.mode !== 'NODE_COUNT') return null
+  return capabilities?.fixedQuantifier ?? rule.quantifier
 }
 
 export function hasRuleChanges(draft: Rule, saved?: Rule) {

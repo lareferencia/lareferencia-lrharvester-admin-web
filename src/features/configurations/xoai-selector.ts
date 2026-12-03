@@ -15,9 +15,3 @@ export function xoaiToXPath(input: string): string | undefined {
   const field = last[1] ?? 'value'
   return literalName.test(field) ? path + "/*[local-name()='field' and @name='" + field + "']" : undefined
 }
-
-export const occurrenceRuleTypes = new Set([
-  'validator--content-length-validator-rule-xpath', 'validator--regex-content-validator-rule-xpath',
-  'validator--controlled-value-validator-rule-xpath', 'transformer--remove-all-but-first-occurrences-rule-xpath',
-  'transformer--remove-duplicate-occurrences-rule-xpath', 'transformer--remove-empty-occurrences-rule-xpath',
-])

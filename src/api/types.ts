@@ -74,7 +74,16 @@ export type Rule = {
 }
 export type ValidatorConfiguration = NamedConfiguration & { rules: Rule[] }
 export type TransformerConfiguration = NamedConfiguration & { rules: Rule[] }
+export type RuleCapabilities = {
+  occurrenceSelector?: boolean
+  xpathAssertion?: boolean
+  individualValues?: boolean
+  fixedQuantifier?: string | null
+}
+
 export type RuleType = {
+  capabilities?: RuleCapabilities
+  guide?: { task: string; example?: string; xoaiField?: string }
   typeId: string; kind: 'validator' | 'transformer'; className: string; name: string
   help: string | null; schema: Record<string, unknown>; uiSchema: Record<string, unknown>
 }

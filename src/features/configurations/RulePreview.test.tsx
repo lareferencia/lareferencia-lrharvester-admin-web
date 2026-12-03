@@ -5,8 +5,9 @@ import { ApiClient } from '../../api/client'
 import type { RulePreviewRequest } from '../../api/types'
 import i18n from '../../i18n'
 import './configuration-editor-i18n'
-import { xpathType } from './editor-rules'
 import { RulePreview } from './RulePreview'
+
+const xpathType = 'validator--xpath-validator-rule'
 
 afterEach(cleanup)
 
@@ -21,7 +22,7 @@ function renderPreview(request: RulePreviewRequest) {
   const previewRule = vi.spyOn(client, 'previewRule')
   const queryClient = new QueryClient()
   const panel = (current: RulePreviewRequest, draftError?: string) =>
-    <RulePreview client={client} kind="validator" snapshot={1} xml="<record/>" request={current} draftError={draftError} />
+    <RulePreview capabilities={{ individualValues: current.typeId === vocabulary.typeId }} client={client} kind="validator" snapshot={1} xml="<record/>" request={current} draftError={draftError} />
   const view = render(panel(request), {
     wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
   })

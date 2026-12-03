@@ -12,12 +12,14 @@ afterEach(cleanup)
 
 const length: RuleType = {
   kind: 'validator', typeId: 'validator--content-length-validator-rule-xpath', name: 'Longitud · XPath',
+  capabilities: { occurrenceSelector: true }, guide: { task: 'values', example: 'Exigí entre 5 y 200 caracteres.', xoaiField: 'dc.title.*' },
   className: 'ContentLengthValidatorRuleXPath', help: 'Comprueba la extensión de un valor.',
   schema: { required: ['expression'], properties: { expression: { title: 'Expresión', type: 'string' },
     minLength: { title: 'Mínimo', type: 'integer', description: 'Umbral inferior' } } }, uiSchema: {},
 }
 const vocabulary: RuleType = {
   kind: 'validator', typeId: 'validator--single-accepted-vocabulary-validator-rule', name: 'Vocabulario',
+  capabilities: { fixedQuantifier: 'ONE_ONLY' }, guide: { task: 'vocabularies' },
   className: 'SingleAcceptedVocabularyValidatorRule', help: 'Acepta términos del vocabulario.',
   schema: { properties: { fieldname: { title: 'Campo', type: 'string' } } }, uiSchema: {},
 }
@@ -109,7 +111,7 @@ it.each([
   ['pt', 'Escolher regra de validação', 'Como usar', 'Selecione os títulos com XPath', 'Usar esta regra'],
 ])('shows task guidance and actions in %s', async (language, title, usage, example, action) => {
   await i18n.changeLanguage(language)
-  render(<RuleTypePicker kind="validator" types={[length]} onChoose={() => {}} onClose={() => {}} />)
+  render(<RuleTypePicker kind="validator" types={[{ ...length, guide: { ...length.guide!, example } }]} onChoose={() => {}} onClose={() => {}} />)
   const picker = within(screen.getByRole('dialog', { name: title }))
   fireEvent.click(picker.getByRole('button', { name: length.name }))
   expect(picker.getByText(usage)).toBeVisible()

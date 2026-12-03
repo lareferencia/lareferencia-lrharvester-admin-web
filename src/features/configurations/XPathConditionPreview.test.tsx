@@ -6,13 +6,14 @@ import { ApiError } from '../../api/problem-detail'
 import type { RulePreviewRequest } from '../../api/types'
 import i18n from '../../i18n'
 import './configuration-editor-i18n'
-import { xpathType } from './editor-rules'
 import { RulePreview } from './RulePreview'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
+
+const xpathType = 'validator--xpath-validator-rule'
 
 const draft: RulePreviewRequest = {
   typeId: xpathType, identifier: 'oai:test:1', version: 'ORIGINAL', hash: 'stored',
@@ -22,7 +23,7 @@ const draft: RulePreviewRequest = {
 function renderPanel(client: ApiClient, request = draft, error?: string) {
   const queryClient = new QueryClient()
   const panel = (current: RulePreviewRequest, snapshot = 1, kind: 'validator' | 'transformer' = 'validator', draftError?: string) =>
-    <RulePreview client={client} request={current} xml="<record/>" snapshot={snapshot} kind={kind} draftError={draftError} />
+    <RulePreview capabilities={{ xpathAssertion: kind === 'validator' && current.typeId === xpathType }} client={client} request={current} xml="<record/>" snapshot={snapshot} kind={kind} draftError={draftError} />
   const view = render(panel(request, 1, 'validator', error), {
     wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
   })

@@ -8,15 +8,16 @@ import type { Rule, RulePreviewRequest, RuleType } from '../../api/types'
 import i18n from '../../i18n'
 import { ConfigurationEditPage } from './ConfigurationEditPage'
 import { RulePreview } from './RulePreview'
-import { xpathType } from './editor-rules'
+
+const xpathType = 'validator--xpath-validator-rule'
 
 afterEach(cleanup)
 
 const type: RuleType = {
-  kind: 'validator', typeId: xpathType, className: 'XPathValidatorRule', name: 'XPath', help: null, uiSchema: {},
+  kind: 'validator', typeId: xpathType, capabilities: { xpathAssertion: true }, className: 'XPathValidatorRule', name: 'XPath', help: null, uiSchema: {},
   schema: { type: 'object', properties: {
     applyWhen: { type: 'string', title: 'Aplicar cuando' },
-    mode: { type: 'string', title: 'Qué comprobar', default: 'BOOLEAN', oneOf: [
+    mode: { type: 'string', title: 'Qué comprobar', default: 'BOOLEAN', 'x-initial-value': 'NODE_COUNT', oneOf: [
       { const: 'BOOLEAN', title: 'Condición verdadera' }, { const: 'NODE_COUNT', title: 'Cantidad de coincidencias' },
     ] },
     expression: { type: 'string', title: 'Expresión XPath' },

@@ -8,12 +8,13 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { ApiClient } from '../../api/client'
 import { queryKeys } from '../../api/query-keys'
-import type { NamedConfiguration, Rule } from '../../api/types'
+import type { NamedConfiguration, Rule, RuleCapabilities } from '../../api/types'
 
 type Props = {
   client: ApiClient
   kind: 'validator' | 'transformer'
   sourceId?: number
+  capabilitiesFor: (rule: Rule) => RuleCapabilities | undefined
   drafts: Rule[]
   savedRules: Rule[]
   onClose: () => void
@@ -32,7 +33,7 @@ async function listProfiles(client: ApiClient, kind: Props['kind']) {
   return profiles
 }
 
-export function CopyRuleDialog({ client, kind, sourceId, drafts, savedRules, onClose }: Props) {
+export function CopyRuleDialog({ client, kind, sourceId, drafts, capabilitiesFor, savedRules, onClose }: Props) {
   const { t } = useTranslation()
   const cache = useQueryClient()
   const [destination, setDestination] = useState<NamedConfiguration | null>(null)
@@ -52,7 +53,7 @@ export function CopyRuleDialog({ client, kind, sourceId, drafts, savedRules, onC
   const draft = drafts[0]
   const dirty = drafts.some(rule => hasRuleChanges(rule, savedRules.find(saved => saved.id === rule.id)))
   const incomplete = drafts.some(rule => !rule.name.trim() || !rule.typeId)
-  const xpathIssue = drafts.map(xpathDraftIssue).find(Boolean)
+  const xpathIssue = drafts.map(rule => xpathDraftIssue(rule, capabilitiesFor(rule))).find(Boolean)
   const label = (key: string) => t(`configurationEditor.copy.${key}`)
 
   return <Dialog open fullWidth maxWidth="sm" aria-labelledby="copy-rule-title" onClose={copy.isPending ? undefined : onClose}>

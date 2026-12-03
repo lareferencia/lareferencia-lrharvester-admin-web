@@ -4,7 +4,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore'
 import Search from '@mui/icons-material/Search'
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, Stack, TextField, Typography } from '@mui/material'
 import type { RuleType } from '../../api/types'
-import { ruleGuide, ruleParameters, normalizeSearch, type RuleTask } from './rule-catalog'
+import { ruleParameters, normalizeSearch } from './rule-catalog'
 
 type Props = {
   kind: RuleType['kind']
@@ -19,10 +19,10 @@ export function RuleTypePicker({ kind, types, currentType, onChoose, onClose }: 
   const key = 'configurationEditor.catalog.'
   const titleId = useId()
   const [query, setQuery] = useState('')
-  const [task, setTask] = useState<RuleTask | 'all'>('all')
+  const [task, setTask] = useState('all')
   const [expanded, setExpanded] = useState(currentType)
   const entries = types.filter(type => type.kind === kind).map(type => ({
-    type, ...ruleGuide(type.typeId, i18n.language), parameters: ruleParameters(type),
+    type, ...type.guide, task: type.guide?.task || 'other', parameters: ruleParameters(type),
   })).sort((a, b) => a.type.name.localeCompare(b.type.name, i18n.language))
   const tasks = [...new Set(entries.map(entry => entry.task))]
   const terms = normalizeSearch(query).split(/\s+/).filter(Boolean)
@@ -39,7 +39,7 @@ export function RuleTypePicker({ kind, types, currentType, onChoose, onClose }: 
       <TextField autoFocus fullWidth type="search" label={t(key + 'search')} value={query} onChange={event => setQuery(event.target.value)}
         slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search /></InputAdornment> } }} />
       {tasks.length > 1 && <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} sx={{ mt: 1.5 }} role="group" aria-label={t(key + 'task')}>
-        {(['all', ...tasks] as const).map(item => <Chip key={item} label={t(key + item)} onClick={() => setTask(item)}
+        {(['all', ...tasks] as const).map(item => <Chip key={item} label={t(key + item, { defaultValue: item })} onClick={() => setTask(item)}
           aria-pressed={task === item} color={task === item ? 'primary' : 'default'} variant={task === item ? 'filled' : 'outlined'} />)}
       </Stack>}
     </Box>
