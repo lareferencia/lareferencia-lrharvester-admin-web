@@ -43,23 +43,40 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
   expect(screen.queryByRole('button', { name: action })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Cargar XML' }))
   const initial = kind === 'validator' ? 'PUBLISHED' : 'ORIGINAL'
+  const xmlLabel = kind === 'validator' ? 'Ver XML evaluado' : 'XML de entrada'
+  const input = await screen.findByRole('button', { name: xmlLabel })
+  expect(input).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(input)
   await screen.findByText('<' + initial.toLowerCase() + '/>')
   expect(screen.getByRole('heading', { name: '2. Probar la regla con el XML cargado' })).toBeVisible()
   if (kind === 'transformer') expect(screen.getByText(/Cada prueba parte del XML de entrada/)).toBeVisible()
   expect(sampleRecord).toHaveBeenCalledWith(2, 'oai:test:first', initial)
+  fireEvent.click(input)
 
   fireEvent.change(screen.getByLabelText('Draft value'), { target: { value: 'edited' } })
   fireEvent.click(screen.getByRole('button', { name: action }))
-  expect(await screen.findByText(kind === 'validator' ? 'No cumple' : '<transformed/>')).toBeTruthy()
+  expect(await screen.findByText(kind === 'validator' ? 'El registro no cumple la regla' : 'La regla modificó el XML.')).toBeTruthy()
   expect(previewRule).toHaveBeenCalledWith(2, expect.objectContaining({ typeId: 'type',
     identifier: 'oai:test:first', version: initial, hash: initial, configuration: { value: 'edited' } }))
   if (kind === 'transformer') {
-    fireEvent.click(screen.getByRole('button', { name: 'XML de entrada' }))
+    const output = screen.getByRole('button', { name: 'XML transformado' })
+    expect(output).toHaveAttribute('aria-expanded', 'false')
+    expect(input).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getAllByText('Antes')).toHaveLength(2)
+    const diff = screen.getByRole('button', { name: 'Ver diferencias' })
+    expect(diff).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(diff)
+    expect(await screen.findByText('− <original/>')).toBeVisible()
+    expect(screen.getByText('+ <transformed/>')).toBeVisible()
+    expect(output).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(output)
+    expect(await screen.findByText('<transformed/>')).toBeVisible()
+    fireEvent.click(input)
     await screen.findByText('<original/>')
   }
   fireEvent.change(screen.getByLabelText('Draft value'), { target: { value: 'another edit' } })
   await screen.findByText('El borrador cambió. Volvé a probar la regla.')
-  expect(screen.queryByText(kind === 'validator' ? 'No cumple' : '<transformed/>')).toBeNull()
+  expect(screen.queryByText(kind === 'validator' ? 'El registro no cumple la regla' : 'La regla modificó el XML.')).toBeNull()
 
   fireEvent.change(screen.getByLabelText('Identificador OAI-PMH'), { target: { value: 'oai:test:123' } })
   fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
@@ -70,6 +87,7 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Versión del XML' }))
   fireEvent.click(await screen.findByRole('option', { name: initial === 'PUBLISHED' ? 'Original cosechado' : 'Publicado tras la validación' }))
   fireEvent.click(screen.getByRole('button', { name: 'Cargar XML' }))
+  fireEvent.click(await screen.findByRole('button', { name: xmlLabel }))
   await screen.findByText(initial === 'PUBLISHED' ? '<original/>' : '<published/>')
 
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Cosecha' }))
@@ -81,11 +99,11 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
 
 const panelMessages = [
   { language: 'es', read: 'No se pudo leer la versión seleccionada del XML.',
-    missing: 'Campo sin ocurrencias', invalidXml: 'No se pudo interpretar el XML seleccionado. Comprobá su estructura.' },
+    missing: 'Uno de los campos evaluados no tiene valores.', invalidXml: 'No se pudo interpretar el XML seleccionado. Comprobá su estructura.' },
   { language: 'en', read: 'Could not read the selected XML version.',
-    missing: 'Field with no occurrences', invalidXml: 'Could not parse the selected XML. Check its structure.' },
+    missing: 'One of the evaluated fields has no values.', invalidXml: 'Could not parse the selected XML. Check its structure.' },
   { language: 'pt', read: 'Não foi possível ler a versão selecionada do XML.',
-    missing: 'Campo sem ocorrências', invalidXml: 'Não foi possível interpretar o XML selecionado. Verifique a sua estrutura.' },
+    missing: 'Um dos campos avaliados não tem valores.', invalidXml: 'Não foi possível interpretar o XML selecionado. Verifique a sua estrutura.' },
 ]
 
 it.each(['validator', 'transformer'] as const)('translates sample and execution diagnostics in the %s editor', async kind => {
@@ -126,8 +144,9 @@ it.each(['validator', 'transformer'] as const)('translates sample and execution 
     await act(async () => { await i18n.changeLanguage(language) })
     if (kind === 'validator') {
       const occurrences = await screen.findAllByRole('listitem')
-      expect(occurrences[0]).toHaveTextContent(missing)
-      expect(occurrences[1]).toHaveTextContent(literal)
+      expect(screen.getByText(missing)).toBeVisible()
+      expect(occurrences).toHaveLength(1)
+      expect(occurrences[0]).toHaveTextContent(literal)
     } else {
       expect(await screen.findByText(invalidXml)).toBeVisible()
     }

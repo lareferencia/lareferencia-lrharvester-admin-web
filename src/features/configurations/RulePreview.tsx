@@ -1,13 +1,17 @@
 import { SelectionPreview } from './OccurrenceSelector'
 import { occurrenceRuleTypes } from './xoai-selector'
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Alert, Button, ButtonGroup, Stack, Typography } from '@mui/material'
+import ExpandMore from '@mui/icons-material/ExpandMore'
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Button, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { ApiClient } from '../../api/client'
-import { occurrenceText, rulePanelError } from './rule-panel-messages'
-import type { RulePreviewRequest, XPathEvaluation } from '../../api/types'
+import { rulePanelError } from './rule-panel-messages'
+import type { RulePreviewRequest } from '../../api/types'
+import { XmlDiff } from './XmlDiff'
 import { XmlCode } from '../diagnostics/XmlCode'
+import { TransformationPreviewResult } from './TransformationPreviewResult'
+import { ValidationPreviewResult } from './ValidationPreviewResult'
 import { XPathConditionPreview } from './XPathConditionPreview'
 
 type Props = {
@@ -20,34 +24,10 @@ type Props = {
 }
 const prefix = 'configurationEditor.preview.'
 
-function XPathDetails({ evaluation, applicable, request }: {
-  evaluation: XPathEvaluation
-  applicable: boolean
-  request: RulePreviewRequest
-}) {
-  const { t } = useTranslation()
-  const key = 'configurationEditor.xpath.'
-  const bool = (value: boolean) => t(key + (value ? 'true' : 'false'))
-  const countKeys = request.configuration.mode === 'NODE_COUNT'
-    ? [key + 'expectation.' + (request.quantifier ?? 'ONE_OR_MORE'), key + 'nodeCount']
-    : [key + 'nodeCount']
-  return <Stack spacing={0.5}>
-    {evaluation.condition != null && <Typography>{t(key + 'conditionResult', { value: bool(evaluation.condition) })}</Typography>}
-    {applicable && evaluation.booleanValue != null && <Typography>{t(key + 'booleanResult', { value: bool(evaluation.booleanValue) })}</Typography>}
-    {applicable && evaluation.nodeCount != null && <Typography>{t(countKeys, { count: evaluation.nodeCount })}</Typography>}
-    {applicable && evaluation.sample.length > 0 && <>
-      <Typography variant="caption">{t(key + 'sample', { count: evaluation.sample.length })}</Typography>
-      <ul>{evaluation.sample.map((value, index) => <li key={index}>{value || t(prefix + 'empty')}</li>)}</ul>
-    </>}
-  </Stack>
-}
-
 export function RulePreview({ client, kind, snapshot, xml, request, draftError }: Props) {
   const { t } = useTranslation()
-  const [showOutput, setShowOutput] = useState(false)
   const preview = useMutation({
     mutationFn: (draft: RulePreviewRequest) => client.previewRule(snapshot, draft),
-    onSuccess: () => setShowOutput(true),
   })
   // Keep the response attached to the draft that was submitted, including edits made in flight.
   const stale = preview.variables && JSON.stringify(preview.variables) !== JSON.stringify(request)
@@ -65,22 +45,23 @@ export function RulePreview({ client, kind, snapshot, xml, request, draftError }
     {draftError && <Alert severity="warning">{draftError}</Alert>}
     {!draftError && stale && <Alert severity="info">{t(prefix + 'stale')}</Alert>}
     {!draftError && !stale && error && <Alert severity="error">{rulePanelError(t, error, 'run')}</Alert>}
-    {result && 'valid' in result && <>
-      <Alert severity={result.applicable === false ? 'info' : result.valid ? 'success' : 'warning'}>
-        {result.applicable === false ? t('configurationEditor.xpath.notApplicable') : t(prefix + (result.valid ? 'passes' : 'fails'))}
-      </Alert>
-      {result.xpath && <XPathDetails evaluation={result.xpath} applicable={result.applicable !== false} request={request} />}
-      {!result.xpath && result.occurrences.length > 0 && <ul>{result.occurrences.map((entry, index) =>
-        <li key={index}>{t(prefix + (entry.valid ? 'passes' : 'fails'))} · {occurrenceText(t, entry)}</li>)}</ul>}
-    </>}
-    {transformed && <>
-      <Alert severity="info">{t(prefix + (transformed.xmlChanged ? 'changed' : 'unchanged'))}</Alert>
-      {transformed.identifier !== request.identifier && <Typography>{t(prefix + 'identifier')} · {transformed.identifier}</Typography>}
-      <ButtonGroup size="small">
-        <Button aria-pressed={!showOutput} onClick={() => setShowOutput(false)}>{t(prefix + 'input')}</Button>
-        <Button aria-pressed={showOutput} onClick={() => setShowOutput(true)}>{t(prefix + 'output')}</Button>
-      </ButtonGroup>
-    </>}
-    <XmlCode xml={transformed && showOutput ? transformed.xml : xml} search="" />
+    {result && 'valid' in result && <ValidationPreviewResult result={result} request={request} />}
+    {transformed && <TransformationPreviewResult xml={xml} result={transformed} identifier={request.identifier} />}
+    {transformed?.xmlChanged && <PreviewDisclosure label={t(prefix + 'viewDiff')}>
+      <XmlDiff original={xml} transformed={transformed.xml} />
+    </PreviewDisclosure>}
+    <PreviewDisclosure label={t(prefix + (kind === 'validator' ? 'viewXml' : 'input'))}>
+      <XmlCode xml={xml} search="" />
+    </PreviewDisclosure>
+    {transformed && <PreviewDisclosure label={t(prefix + 'output')}>
+      <XmlCode xml={transformed.xml} search="" />
+    </PreviewDisclosure>}
   </Stack>
+}
+
+function PreviewDisclosure({ label, children }: { label: string; children: ReactNode }) {
+  return <Accordion disableGutters slotProps={{ transition: { unmountOnExit: true } }}>
+    <AccordionSummary expandIcon={<ExpandMore />}>{label}</AccordionSummary>
+    <AccordionDetails>{children}</AccordionDetails>
+  </Accordion>
 }

@@ -22,6 +22,7 @@
     "@rjsf/utils": "^6.8.0",
     "@rjsf/validator-ajv8": "^6.8.0",
     "@tanstack/react-query": "^5.66.8",
+    "diff": "^8.0.4",
     "i18next": "^25.3.2",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

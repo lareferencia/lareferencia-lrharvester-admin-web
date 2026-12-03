@@ -37,7 +37,7 @@ it.each([
   await i18n.changeLanguage(language)
   const { previewRule } = renderPreview({ ...draft, quantifier })
   previewRule.mockResolvedValue({ valid: quantifier === 'ZERO_ONLY', xpath: trace, occurrences: [] })
-  fireEvent.click(screen.getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('configurationEditor.preview.validate') }))
   expect(await screen.findByText(expected)).toBeVisible()
 })
 
@@ -70,8 +70,40 @@ it('shows only the condition when the selected record is outside the rule scope'
   await i18n.changeLanguage('es')
   const { previewRule } = renderPreview({ ...draft, quantifier: 'ONE_ONLY' })
   previewRule.mockResolvedValue({ valid: true, applicable: false, xpath: { ...trace, condition: false }, occurrences: [] })
-  fireEvent.click(screen.getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('configurationEditor.preview.validate') }))
   expect(await screen.findByText('No aplica')).toBeVisible()
   expect(screen.getByText(/Falso/)).toBeVisible()
   expect(screen.queryByText(/Coincidencias encontradas/)).toBeNull()
+})
+
+const vocabulary = { ...draft, typeId: 'validator--controlled-value-validator-rule-xpath' }
+
+it.each([
+  ['ALL', true, 'Todos los valores encontrados deben ser válidos. El campo puede estar ausente.'],
+  ['ONE_OR_MORE', false, 'Se requiere al menos un valor válido.'],
+] as const)('explains an absent field for %s without inventing a failed value', async (quantifier, valid, criterion) => {
+  await i18n.changeLanguage('es')
+  const { previewRule } = renderPreview({ ...vocabulary, quantifier })
+  previewRule.mockResolvedValue({ valid, occurrences: [
+    { valid: false, receivedValue: 'no_occurrences_found', diagnostic: 'NO_OCCURRENCES' },
+  ] })
+  fireEvent.click(screen.getByRole('button', { name: 'Validar este XML' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(valid ? 'El registro cumple la regla' : 'El registro no cumple la regla')
+  expect(screen.getByText('No se encontraron valores para evaluar.')).toBeVisible()
+  expect(screen.getByText(criterion)).toBeVisible()
+  expect(screen.queryByRole('listitem')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Ver XML evaluado' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+it('shows the evaluated values with the verdict from a single validation', async () => {
+  await i18n.changeLanguage('es')
+  const { previewRule } = renderPreview({ ...vocabulary, quantifier: 'ONE_OR_MORE' })
+  previewRule.mockResolvedValue({ valid: true, occurrences: [
+    { valid: true, receivedValue: 'pt' }, { valid: false, receivedValue: 'spa' },
+  ] })
+  fireEvent.click(screen.getByRole('button', { name: 'Validar este XML' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('El registro cumple la regla')
+  expect(screen.getByText('Valores encontrados: 2 · Válidos: 1')).toBeVisible()
+  expect(screen.getByText('pt · Válido')).toBeVisible()
+  expect(screen.getByText('spa · Inválido')).toBeVisible()
 })
