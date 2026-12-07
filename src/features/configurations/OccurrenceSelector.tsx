@@ -7,6 +7,7 @@ import type { ApiClient } from '../../api/client'
 import type { RulePreviewRequest } from '../../api/types'
 import { rulePanelError } from './rule-panel-messages'
 import { xoaiToXPath } from './xoai-selector'
+import { XmlCode } from '../diagnostics/XmlCode'
 
 const prefix = 'configurationEditor.xpath.selector.'
 
@@ -39,13 +40,13 @@ export function OccurrenceSelectorWidget({ id, value, onChange, required, disabl
   </Stack>
 }
 
-export function SelectionPreview({ client, snapshot, request }: {
-  client: ApiClient; snapshot: number; request: RulePreviewRequest
+export function SelectionPreview({ client, snapshot, request, elementSelector }: {
+  client: ApiClient; snapshot: number; request: RulePreviewRequest; elementSelector?: boolean
 }) {
   const { t } = useTranslation()
   const { identifier, version, hash, configuration } = request
   const expression = String(configuration.expression ?? '')
-  const draft = { identifier, version, hash, expression, namespaces: configuration.namespaces }
+  const draft = { identifier, version, hash, expression, namespaces: configuration.namespaces, elementSelector }
   const test = useMutation({ mutationFn: (input: typeof draft) => client.previewSelection(snapshot, input) })
   const current = JSON.stringify(draft) === JSON.stringify(test.variables)
   return <Stack spacing={1}>
@@ -54,7 +55,9 @@ export function SelectionPreview({ client, snapshot, request }: {
     </Button>
     {current && test.data && <Stack role="status">
       <Typography>{t(prefix + 'count', { count: test.data.count })}</Typography>
-      <ul>{test.data.sample.map((value, i) => <li key={i}>{value || t('configurationEditor.preview.empty')}</li>)}</ul>
+      {test.data.sample.length > 0 && <ul>{test.data.sample.map((value, i) => <li key={i}>
+        {elementSelector ? <XmlCode xml={value} search="" /> : value || t('configurationEditor.preview.empty')}
+      </li>)}</ul>}
     </Stack>}
     {current && test.error && <Alert severity="error">{rulePanelError(t, test.error, 'run')}</Alert>}
   </Stack>

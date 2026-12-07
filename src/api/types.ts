@@ -82,6 +82,7 @@ export type ValidatorConfiguration = NamedConfiguration & { rules: Rule[] }
 export type TransformerConfiguration = NamedConfiguration & { rules: Rule[] }
 export type RuleCapabilities = {
   occurrenceSelector?: boolean
+  elementSelector?: boolean
   xpathAssertion?: boolean
   individualValues?: boolean
   fixedQuantifier?: string | null

@@ -20,7 +20,7 @@ export function xpathConditionDraft({ configuration }: Pick<Rule, 'configuration
 }
 
 export function xpathDraftIssue(rule: Pick<Rule, 'configuration'>, capabilities?: RuleCapabilities) {
-  if (!capabilities?.xpathAssertion && !capabilities?.occurrenceSelector) return null
+  if (!capabilities?.xpathAssertion && !capabilities?.occurrenceSelector && !capabilities?.elementSelector) return null
   if (capabilities.xpathAssertion && xpathConditionDraft(rule) === '') return 'conditionRequired'
   const { expression } = rule.configuration
   if (typeof expression !== 'string' || !expression.trim()) return 'expressionRequired'

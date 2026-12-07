@@ -37,7 +37,8 @@ export function RulePreview({ client, kind, snapshot, xml, request, capabilities
   return <Stack spacing={1.5} sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
     <Typography component="h4" variant="subtitle1">{t(prefix + 'runStep')}</Typography>
     {kind === 'transformer' && <Typography variant="body2" color="text.secondary">{t(prefix + 'transformHelp')}</Typography>}
-    {capabilities?.occurrenceSelector && <SelectionPreview client={client} snapshot={snapshot} request={request} />}
+    {(capabilities?.occurrenceSelector || capabilities?.elementSelector) &&
+      <SelectionPreview client={client} snapshot={snapshot} request={request} elementSelector={capabilities.elementSelector} />}
     {capabilities?.xpathAssertion && <XPathConditionPreview client={client} snapshot={snapshot} request={request} />}
     <Button variant="contained" disabled={preview.isPending || !request.typeId || Boolean(draftError)} onClick={() => preview.mutate(request)}>
       {t(prefix + (kind === 'validator' ? 'validate' : 'transform'))}

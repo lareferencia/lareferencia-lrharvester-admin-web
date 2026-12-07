@@ -201,7 +201,9 @@ function RuleEditor({ rule, index, kind, types, error, onChange, onDelete, onSav
       ? <XPathRuleFields key={index} rule={rule} ruleType={ruleType} onChange={patch => onChange(index, patch)} />
       : <Form key={rule.typeId} translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={capabilities?.occurrenceSelector
         ? { ...ruleType.uiSchema, expression: { 'ui:widget': OccurrenceSelectorWidget }, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
-        : ruleType.uiSchema} validator={validator} formData={rule.configuration} liveValidate showErrorList={false} onChange={event => onChange(index, { configuration: event.formData || {} })}><span /></Form>}</> : <Alert severity="warning">{t("configurationEditor.typeUnavailable")}</Alert>}
+        : capabilities?.elementSelector
+          ? { ...ruleType.uiSchema, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
+          : ruleType.uiSchema} validator={validator} formData={rule.configuration} liveValidate showErrorList={false} onChange={event => onChange(index, { configuration: event.formData || {} })}><span /></Form>}</> : <Alert severity="warning">{t("configurationEditor.typeUnavailable")}</Alert>}
     {onSave ? <Button variant="contained" startIcon={<SaveIcon />} disabled={saving || !rule.typeId || !rule.name.trim() || Boolean(xpathDraftIssue(rule, capabilities))} onClick={onSave}>{t("configurationEditor.saveRule")}</Button> : <Alert severity="info">{t("configurationEditor.saveFirst", { kind: t(`configuration.${kind}`) })}</Alert>}
   </Stack></Paper>
 }

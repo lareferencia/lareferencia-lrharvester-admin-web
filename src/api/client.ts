@@ -140,7 +140,7 @@ export class ApiClient {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
     })
   }
-  previewSelection(snapshotId: number, draft: Pick<RulePreviewRequest, 'identifier' | 'version' | 'hash'> & { expression: string; namespaces?: unknown }) {
+  previewSelection(snapshotId: number, draft: Pick<RulePreviewRequest, 'identifier' | 'version' | 'hash'> & { expression: string; namespaces?: unknown; elementSelector?: boolean }) {
     return this.request<{ count: number; sample: string[] }>(`/rule-samples/snapshots/${snapshotId}/preview-selection`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
     })
