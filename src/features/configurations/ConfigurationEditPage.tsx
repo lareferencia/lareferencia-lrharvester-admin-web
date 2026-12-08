@@ -1,13 +1,8 @@
-import { ruleListTemplates } from './CompactRuleList'
-import { OccurrenceSelectorWidget } from './OccurrenceSelector'
-import { translateFormString, translateFormErrors } from '../../i18n/forms'
 import AddIcon from '@mui/icons-material/Add'
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined'
 import DeleteIcon from '@mui/icons-material/Delete'
 import SaveIcon from '@mui/icons-material/Save'
 import { Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
-import Form from '@rjsf/mui'
-import validator from '@rjsf/validator-ajv8'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -17,11 +12,10 @@ import { RuleTypePicker } from './RuleTypePicker'
 import { ConfigurationRulesTable, selectionKey } from './ConfigurationRulesTable'
 import { DeleteRulesDialog } from './DeleteRulesDialog'
 import { displayedQuantifier, hasRuleChanges, reconcileRules, xpathDraftIssue } from './editor-rules'
-import { XPathNamespaces } from './XPathNamespaces'
+import { SchemaRuleForm } from './SchemaRuleForm'
 import { XPathRuleFields } from './XPathRuleFields'
 import { ruleConfigurationError } from './rule-panel-messages'
 import { CopyRuleDialog } from './CopyRuleDialog'
-import { EnrichmentForm } from './EnrichmentForm'
 import { RuleWorkspace } from './RuleWorkspace'
 import { RuleSamplePanel } from './RuleSamplePanel'
 import type { ApiClient } from '../../api/client'
@@ -222,13 +216,8 @@ function RuleEditor({ client, rule, index, kind, types, error, onChange, onDelet
     {error && <Alert severity="error">{error}</Alert>}
     {ruleType ? <><Typography variant="subtitle2">{t("configurationEditor.specificConfiguration", { name: ruleType.name })}</Typography>{ruleType.help && <Alert severity="info">{ruleType.help}</Alert>}{isXPath
       ? <XPathRuleFields key={index} rule={rule} ruleType={ruleType} onChange={patch => onChange(index, patch)} />
-      : rule.typeId === 'transformer--import-enrichments'
-        ? <EnrichmentForm key={index} client={client} rule={rule} type={ruleType} change={configuration => onChange(index, { configuration })} />
-      : <Form templates={ruleListTemplates} key={rule.typeId} translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={capabilities?.occurrenceSelector
-        ? { ...ruleType.uiSchema, expression: { 'ui:widget': OccurrenceSelectorWidget }, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
-        : capabilities?.elementSelector
-          ? { ...ruleType.uiSchema, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
-          : ruleType.uiSchema} validator={validator} formData={rule.configuration} liveValidate showErrorList={false} onChange={event => onChange(index, { configuration: event.formData || {} })}><span /></Form>}</> : <Alert severity="warning">{t("configurationEditor.typeUnavailable")}</Alert>}
+      : <SchemaRuleForm key={rule.typeId} client={client} rule={rule} type={ruleType}
+        change={configuration => onChange(index, { configuration })} />}</> : <Alert severity="warning">{t("configurationEditor.typeUnavailable")}</Alert>}
   </Stack></Paper>
 }
 

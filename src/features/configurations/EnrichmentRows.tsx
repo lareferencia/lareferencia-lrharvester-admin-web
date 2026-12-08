@@ -1,86 +1,72 @@
-import { useState } from 'react'
-import { Autocomplete, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Box, Button, Stack } from '@mui/material'
 import { useTranslation } from 'react-i18next'
-import type { ApiClient } from '../../api/client'
+import type { ObjectFieldTemplateProps, OptionalDataControlsTemplateProps, UiSchema } from '@rjsf/utils'
+import type { TFunction } from 'i18next'
 
-type Condition = { property: string; operator: string; threshold?: number }
-type Field = { producer?: string; source?: string; property?: string; destination?: string; condition?: Condition }
-type Props = {
-  configuration: Record<string, unknown>; properties: Awaited<ReturnType<ApiClient['enrichmentProperties']>>
-  change: (configuration: Record<string, unknown>) => void
+export type EnrichmentField = {
+  producer?: string
+  source?: string
+  property?: string
+  destination?: string
+  condition?: { property?: string; operator?: string; threshold?: number }
 }
 const prefix = 'configurationEditor.rows.'
-const unique = (values: string[]) => [...new Set(values)]
-function Choice({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) {
-  return <Autocomplete freeSolo size="small" options={unique(options)} value={value}
-    onInputChange={(_, text, reason) => { if (reason === 'input' || reason === 'clear') onChange(text) }}
-    onChange={(_, text) => onChange(text ?? '')} renderInput={params => <TextField {...params} label={label} />} />
+
+function FieldLayout({ properties }: ObjectFieldTemplateProps) {
+  return <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 2fr' }, gap: 1.5 }}>
+    {properties.map(({ name, content, hidden }) =>
+      <Box key={name} hidden={hidden} sx={name === 'condition' ? { gridColumn: '1 / -1' } : undefined}>{content}</Box>)}
+  </Box>
 }
 
-export function EnrichmentRows({ configuration, properties, change }: Props) {
-  const { t, i18n } = useTranslation()
-  const label = (name: string) => t(prefix + name)
-  const fields = (configuration.fields ?? []) as Field[]
-  const [open, setOpen] = useState<number>()
-  const format = new Intl.NumberFormat(i18n.language, {minimumFractionDigits:2, maximumFractionDigits:20})
-  return <Stack spacing={1}>
-    <Typography variant="h6">{label('fields')}</Typography>
-    {fields.map((field, index) => {
-      const condition = field.condition
-      const name = field.source ?? ''
-      const prop = field.property || 'value'
-      const dest = field.destination || name
-      const options = properties.filter(p => p.producer === field.producer)
-      const props = options.filter(p => p.target === name).map(p => p.property)
-      const observed = condition?.property
-      const literal = condition?.threshold
-      const op = condition?.operator === 'eq' ? '=' : '≥'
-      const conditionText = !condition ? label('always') : literal === undefined ? label('threshold') :
-        (observed === 'probability' ? 'P' : observed) + ' ' + op + ' ' + format.format(literal)
-      function update(next: Field) {
-        change({...configuration, fields: fields.map((item, i) => i === index ? next : item)})
-      }
-      return <Box key={index} sx={{border:1,borderColor:'divider',borderRadius:1,p:1.5}}>
-        <Stack direction={{xs:'column', sm:'row'}} gap={1} alignItems={{sm:'center'}}>
-          <Box sx={{flex:1,minWidth:0,overflowWrap:'anywhere'}}>
-            <Typography variant="subtitle2">{dest || label('newField')}</Typography>
-            <Typography variant="caption" color="text.secondary">{[field.producer, name, prop].filter(Boolean).join(' · ')}</Typography>
-          </Box>
-          <Typography variant="body2">{conditionText}</Typography>
-          <Button size="small" aria-expanded={open===index} onClick={()=>setOpen(open===index ? undefined : index)}>
-            {label(open===index ? 'done' : 'edit')}
-          </Button>
-        </Stack>
-        {open===index && <Stack spacing={1.5} mt={2}>
-          <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 2fr'},gap:1.5}}>
-            <Choice label={label('producer')} value={field.producer ?? ''} options={properties.map(p=>p.producer)} onChange={producer=>update({...field,producer})}/>
-            <Choice label={label('source')} value={name} options={options.map(p=>p.target)} onChange={source=>update({...field,source,destination:dest===name ? source : dest})}/>
-            <Choice label={label('property')} value={field.property ?? 'value'} options={['value',...props]} onChange={property=>update({...field,property})}/>
-            <TextField size="small" label={label('destination')} value={field.destination ?? ''} placeholder={name} onChange={e=>update({...field,destination:e.target.value})}/>
-          </Box>
-          <Stack direction={{xs:'column',sm:'row'}} spacing={1}>
-            <TextField select size="small" label={label('when')} value={condition?'if':'always'} onChange={e=>update({...field, condition:e.target.value==='if' ? {property:'probability', operator:'gte', threshold:0.7} : undefined})}>
-              <MenuItem value="always">{label('always')}</MenuItem><MenuItem value="if">{label('whenCondition')}</MenuItem>
-            </TextField>
-            {condition && <>
-              <Box sx={{minWidth:140}}><Choice label={label('measure')} value={condition.property} options={['probability','advantage',...props]} onChange={property=>update({...field, condition:{...condition,property}})}/></Box>
-              <TextField select size="small" label={label('operator')} value={condition?.operator} onChange={e=>update({...field,condition:{...condition,operator:e.target.value}})}>
-                <MenuItem value="gte">≥</MenuItem><MenuItem value="eq">=</MenuItem>
-              </TextField>
-              <TextField size="small" type="number" label={label('threshold')} value={literal ?? ''} slotProps={{htmlInput:{step:'any'}}}
-                onChange={e=>update({...field,condition:{...condition,threshold:e.target.value === '' ? undefined : Number(e.target.value)}})}/>
-            </>}
-          </Stack>
-          <Button size="small" color="error" sx={{alignSelf:'start'}} onClick={()=>{
-            change({...configuration,fields:fields.filter((_,i)=>i!==index)})
-            setOpen(undefined)
-          }}>{label('remove')}</Button>
-        </Stack>}
-      </Box>
-    })}
-    <Button sx={{alignSelf:'start'}} onClick={()=>{
-      change({...configuration,fields:[...fields,{producer:'',source:'',property:'value'}]})
-      setOpen(fields.length)
-    }}>{label('add')}</Button>
+function ConditionLayout({ properties, optionalDataControl }: ObjectFieldTemplateProps) {
+  return <Stack spacing={1} alignItems="flex-start">
+    {optionalDataControl}
+    {properties.length > 0 && <Box sx={{ width: '100%', display: 'grid', gap: 1,
+      gridTemplateColumns: { xs: '1fr', sm: '2fr 2fr 1fr' } }}>
+      {properties.map(({ name, content, hidden }) => <Box key={name} hidden={hidden}>{content}</Box>)}
+    </Box>}
   </Stack>
+}
+
+function ConditionControl({ id, onAddClick, onRemoveClick }: OptionalDataControlsTemplateProps) {
+  const { t } = useTranslation()
+  if (!onAddClick && !onRemoveClick) return null
+  return <Button id={id} type="button" size="small" onClick={onAddClick ?? onRemoveClick}>
+    {t(prefix + (onAddClick ? 'addCondition' : 'removeCondition'))}
+  </Button>
+}
+
+export function enrichmentRowsUi(schemaUi: UiSchema, t: TFunction, language: string): UiSchema {
+  const number = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 20 })
+  function rowSummary(field?: EnrichmentField) {
+    const { producer, source, property, destination, condition } = field ?? {}
+    const origin = [producer, source, property && property !== 'value' ? property : undefined].filter(Boolean).join(' · ')
+    const fieldLabel = destination && destination !== source ? [origin, destination].filter(Boolean).join(' → ') : origin
+    const conditionLabel = !condition ? t(prefix + 'always')
+      : typeof condition.threshold !== 'number' || !condition.property || !condition.operator ? t(prefix + 'whenCondition')
+      : [condition.property === 'probability' ? 'P' : condition.property,
+        condition.operator === 'eq' ? '=' : '≥', number.format(condition.threshold)].join(' ')
+    return [fieldLabel || t(prefix + 'newField'), conditionLabel].join(' · ')
+  }
+
+  return {
+    ...schemaUi,
+    fields: {
+      ...schemaUi.fields,
+      'ui:title': t(prefix + 'fields'),
+      'ui:options': { ...schemaUi.fields?.['ui:options'], orderable: false, addLabel: t(prefix + 'add') },
+      items: (field?: EnrichmentField) => ({
+        'ui:ObjectFieldTemplate': FieldLayout,
+        'ui:options': { rowSummary },
+        destination: { 'ui:placeholder': field?.source },
+        condition: {
+          'ui:ObjectFieldTemplate': ConditionLayout,
+          'ui:OptionalDataControlsTemplate': ConditionControl,
+          'ui:options': { enableOptionalDataFieldForType: ['object'], label: false },
+          threshold: { 'ui:widget': 'updown', 'ui:options': { step: 'any' } },
+        },
+      }),
+    },
+  }
 }

@@ -63,7 +63,7 @@ function CompactList(props: ArrayFieldTemplateProps) {
         </Box>)}
     </Box>
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
-      {props.canAdd && <Button size="small" variant="outlined" disabled={props.readonly || props.disabled} onClick={add}>{t(prefix + 'add')}</Button>}
+      {props.canAdd && <Button size="small" variant="outlined" disabled={props.readonly || props.disabled} onClick={add}>{options.addLabel ?? t(prefix + 'add')}</Button>}
       {last > 0 && <>
         <Button size="small" disabled={!current} onClick={() => setPage(current - 1)}>{t(prefix + 'previous')}</Button>
         <Typography variant="caption">{current + 1} / {last + 1}</Typography>
@@ -83,9 +83,12 @@ function CompactRow({ children, buttonsProps, registry, schema, uiSchema, index,
   const field = isValidElement<FieldProps>(children) ? children.props : undefined
   const data = field?.formData
   const keys = Object.keys(schema.properties ?? {})
-  const summary = keys.map(key => searchableValues(data?.[key])).filter(Boolean).join(keys.length === 2 ? ' → ' : ' · ')
+  const options = getUiOptions(uiSchema)
+  const customSummary = typeof options.rowSummary === 'function'
+  const summary = customSummary ? options.rowSummary(data)
+    : keys.map(key => searchableValues(data?.[key])).filter(Boolean).join(keys.length === 2 ? ' → ' : ' · ')
   const invalid = field?.errorSchema && toErrorList(field.errorSchema).length > 0
-  const Buttons = getTemplate('ArrayFieldItemButtonsTemplate', registry, getUiOptions(uiSchema))
+  const Buttons = getTemplate('ArrayFieldItemButtonsTemplate', registry, options)
   useEffect(() => {
     if (newRow) {
       setOpen(true)
@@ -101,7 +104,8 @@ function CompactRow({ children, buttonsProps, registry, schema, uiSchema, index,
       {structured ? <Button aria-expanded={open} onClick={() => setOpen(!open)} title={label}
         startIcon={<ExpandMore sx={{ transform: open ? 'none' : 'rotate(-90deg)' }} />}
         sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', color: invalid ? 'error.main' : 'text.primary' }}>
-        <Typography component="span" variant="body2" noWrap>{label}{invalid && ' · ' + t(prefix + 'error')}</Typography>
+        <Typography component="span" variant="body2" noWrap={!customSummary}
+          sx={customSummary ? { textAlign: 'left', overflowWrap: 'anywhere' } : undefined}>{label}{invalid && ' · ' + t(prefix + 'error')}</Typography>
       </Button> : <Box sx={{ flex: 1, minWidth: 0, ...(plainText && {
         // Keep the generated label as the input's accessible name.
         '& .MuiInputLabel-root': visuallyHidden,
