@@ -1,10 +1,11 @@
+import { ruleListTemplates } from './CompactRuleList'
 import { OccurrenceSelectorWidget } from './OccurrenceSelector'
 import { translateFormString, translateFormErrors } from '../../i18n/forms'
 import AddIcon from '@mui/icons-material/Add'
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined'
 import DeleteIcon from '@mui/icons-material/Delete'
 import SaveIcon from '@mui/icons-material/Save'
-import { Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Drawer, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 import Form from '@rjsf/mui'
 import validator from '@rjsf/validator-ajv8'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,12 +16,13 @@ import './configuration-editor-i18n'
 import { RuleTypePicker } from './RuleTypePicker'
 import { ConfigurationRulesTable, selectionKey } from './ConfigurationRulesTable'
 import { DeleteRulesDialog } from './DeleteRulesDialog'
-import { displayedQuantifier, reconcileRules, xpathDraftIssue } from './editor-rules'
+import { displayedQuantifier, hasRuleChanges, reconcileRules, xpathDraftIssue } from './editor-rules'
 import { XPathNamespaces } from './XPathNamespaces'
 import { XPathRuleFields } from './XPathRuleFields'
 import { ruleConfigurationError } from './rule-panel-messages'
 import { CopyRuleDialog } from './CopyRuleDialog'
 import { EnrichmentForm } from './EnrichmentForm'
+import { RuleWorkspace } from './RuleWorkspace'
 import { RuleSamplePanel } from './RuleSamplePanel'
 import type { ApiClient } from '../../api/client'
 import type { ApiError } from '../../api/problem-detail'
@@ -135,6 +137,7 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
     })
     setRuleErrors(errors); if (!name.trim() || Object.keys(errors).length) return; save.mutate()
   }
+  const activeRule = selectedRule === null ? undefined : rules[selectedRule]
   if (!isNew && detail.isLoading || types.isLoading) return <CircularProgress />
   if ((!isNew && (detail.isError || !detail.data)) || types.isError) return <Alert severity="error">{t('configurationEditor.loadError')}</Alert>
   return <Stack spacing={3}><Box><Typography component={Link} to={`/${kind}s`} color="primary">← {kind === 'validator' ? t('configurationEditor.backValidators') : t('configurationEditor.backTransformers')}</Typography><Typography variant="h4">{isNew ? t("configurationEditor.create", { kind: kindLabel }) : t("configurationEditor.edit", { kind: kindLabel })}</Typography></Box>
@@ -157,7 +160,18 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
         onMove={moveRule} onEdit={setSelectedRule} onCopy={rule => setCopyDrafts([rule])} onRemove={requestRemoveRule} />
     </Paper>
     <Stack direction="row" spacing={2}><Button component={Link} to={`/${kind}s`}>{t('configurationEditor.cancel')}</Button><Button variant="contained" startIcon={<SaveIcon />} disabled={busy || !name.trim()} onClick={submit}>{isNew ? t("configurationEditor.create", { kind: kindLabel }) : t("configurationEditor.saveConfiguration")}</Button></Stack>
-    <Drawer anchor="right" open={selectedRule !== null} onClose={() => setSelectedRule(null)} PaperProps={{ sx: { width: { xs: '100%', sm: 620 }, p: 3 } }}>{selectedRule !== null && rules[selectedRule] && <Stack spacing={2}><Stack direction="row" justifyContent="space-between" alignItems="center"><Box><Typography variant="h6">{rules[selectedRule].name || t('configurationEditor.newRule')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.individualRule', { number: selectedRule + 1 })}</Typography></Box><Button onClick={() => setSelectedRule(null)}>{t('configurationEditor.close')}</Button></Stack><Button sx={{ alignSelf: 'flex-start' }} startIcon={<ContentCopyIcon />} disabled={busy} onClick={() => setCopyDrafts([rules[selectedRule]])}>{t('configurationEditor.copy.title')}</Button><RuleEditor client={client} rule={rules[selectedRule]} index={selectedRule} kind={kind} types={types.data!} error={saveRule.isError && saveRule.variables?.index === selectedRule ? ruleConfigurationError(t, saveRule.error) ?? saveRule.error.message : ruleErrors[selectedRule]} onChange={updateRule} onDelete={() => requestRemoveRule(selectedRule)} onSave={!isNew ? () => saveRule.mutate({ index: selectedRule, rule: rules[selectedRule] }) : undefined} saving={busy} /><RuleSamplePanel capabilities={capabilitiesFor(rules[selectedRule])} key={selectedRule} client={client} kind={kind} rule={rules[selectedRule]} /></Stack>}</Drawer>
+    {selectedRule !== null && activeRule && <RuleWorkspace key={selectedRule}
+      title={activeRule.name || t('configurationEditor.newRule')}
+      dirty={hasRuleChanges(activeRule, detail.data?.rules.find(saved => saved.id === activeRule.id))}
+      onClose={() => setSelectedRule(null)}
+      onSave={isNew ? undefined : () => saveRule.mutate({ index: selectedRule, rule: activeRule })}
+      saveDisabled={busy || !activeRule.typeId || !activeRule.name.trim() || Boolean(xpathDraftIssue(activeRule, capabilitiesFor(activeRule)))}
+      sample={<RuleSamplePanel client={client} kind={kind} rule={activeRule} capabilities={capabilitiesFor(activeRule)} />}>
+      <RuleEditor client={client} rule={activeRule} index={selectedRule} kind={kind} types={types.data!}
+        error={saveRule.isError && saveRule.variables?.index === selectedRule ? ruleConfigurationError(t, saveRule.error) ?? saveRule.error.message : ruleErrors[selectedRule]}
+        onChange={updateRule} onDelete={() => requestRemoveRule(selectedRule)} onCopy={() => setCopyDrafts([activeRule])} saving={busy} />
+      {isNew && <Alert severity="info" sx={{ mt: 2 }}>{t('configurationEditor.saveFirst', { kind: kindLabel })}</Alert>}
+    </RuleWorkspace>}
     {addingRule && <RuleTypePicker kind={kind} types={types.data ?? []} onChoose={addRule} onClose={() => setAddingRule(false)} />}
     {copyDrafts && <CopyRuleDialog capabilitiesFor={capabilitiesFor} client={client} kind={kind} sourceId={isNew ? undefined : id}
       drafts={copyDrafts} savedRules={detail.data?.rules ?? []} onClose={() => setCopyDrafts(null)} />}
@@ -167,7 +181,7 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
   </Stack>
 }
 
-function RuleEditor({ client, rule, index, kind, types, error, onChange, onDelete, onSave, saving }: { client: ApiClient; rule: Rule; index: number; kind: Kind; types: RuleType[]; error?: string; onChange: (index: number, patch: Partial<Rule>) => void; onDelete: () => void; onSave?: () => void; saving: boolean }) {
+function RuleEditor({ client, rule, index, kind, types, error, onChange, onDelete, onCopy, saving }: { client: ApiClient; rule: Rule; index: number; kind: Kind; types: RuleType[]; error?: string; onChange: (index: number, patch: Partial<Rule>) => void; onDelete: () => void; onCopy: () => void; saving: boolean }) {
   const { t } = useTranslation()
   const ruleType = types.find(type => type.typeId === rule.typeId)
   const [choosingType, setChoosingType] = useState(false)
@@ -191,26 +205,30 @@ function RuleEditor({ client, rule, index, kind, types, error, onChange, onDelet
   return <Paper variant="outlined" sx={{
     p: 2, bgcolor: 'grey.50',
     '& form .MuiTypography-h5': { typography: 'subtitle2', fontWeight: 600, letterSpacing: 'normal' },
-  }}><Stack spacing={2}><Stack direction="row" justifyContent="space-between"><Typography variant="subtitle1">{t("configurationEditor.rules")} {index + 1}</Typography><Button color="error" size="small" startIcon={<DeleteIcon />} onClick={onDelete}>{t("configurationEditor.remove")}</Button></Stack>
-    <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
-      <Box><Typography variant="caption" color="text.secondary">{t('configurationEditor.type')}</Typography>
+  }}><Stack spacing={2}>
+    <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" spacing={1}>
+      <Box sx={{ flex: '1 1 16rem' }}><Typography variant="caption" color="text.secondary">{t('configurationEditor.type')}</Typography>
         <Typography>{ruleType?.name ?? (rule.typeId || t('configurationEditor.unavailableType'))}</Typography></Box>
       <Button variant="outlined" disabled={saving} onClick={() => setChoosingType(true)}>{t('configurationEditor.catalog.change')}</Button>
+      <Button size="small" startIcon={<ContentCopyIcon />} disabled={saving} onClick={onCopy}>{t('configurationEditor.copy.title')}</Button>
+      <Button color="error" size="small" startIcon={<DeleteIcon />} onClick={onDelete}>{t('configurationEditor.remove')}</Button>
     </Stack>
     {choosingType && <RuleTypePicker kind={kind} types={types} currentType={rule.typeId} onChoose={selectType} onClose={() => setChoosingType(false)} />}
-    <TextField label={t("configurationEditor.name")} value={rule.name} onChange={event => onChange(index, { name: event.target.value })} required /><TextField label={t("configurationEditor.description")} value={rule.description || ''} onChange={event => onChange(index, { description: event.target.value })} />
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))', gap: 2 }}>
+      <TextField label={t('configurationEditor.name')} value={rule.name} onChange={event => onChange(index, { name: event.target.value })} required />
+      <TextField label={t('configurationEditor.description')} value={rule.description || ''} onChange={event => onChange(index, { description: event.target.value })} multiline maxRows={4} />
+    </Box>
     {kind === 'validator' && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}><FormControlLabel control={<Checkbox checked={Boolean(rule.mandatory)} onChange={event => onChange(index, { mandatory: event.target.checked })} />} label={t("configurationEditor.mandatory")} />{!isXPath && quantifierField}</Stack>}
     {error && <Alert severity="error">{error}</Alert>}
     {ruleType ? <><Typography variant="subtitle2">{t("configurationEditor.specificConfiguration", { name: ruleType.name })}</Typography>{ruleType.help && <Alert severity="info">{ruleType.help}</Alert>}{isXPath
       ? <XPathRuleFields key={index} rule={rule} ruleType={ruleType} onChange={patch => onChange(index, patch)} />
       : rule.typeId === 'transformer--import-enrichments'
         ? <EnrichmentForm key={index} client={client} rule={rule} type={ruleType} change={configuration => onChange(index, { configuration })} />
-      : <Form key={rule.typeId} translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={capabilities?.occurrenceSelector
+      : <Form templates={ruleListTemplates} key={rule.typeId} translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={capabilities?.occurrenceSelector
         ? { ...ruleType.uiSchema, expression: { 'ui:widget': OccurrenceSelectorWidget }, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
         : capabilities?.elementSelector
           ? { ...ruleType.uiSchema, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
           : ruleType.uiSchema} validator={validator} formData={rule.configuration} liveValidate showErrorList={false} onChange={event => onChange(index, { configuration: event.formData || {} })}><span /></Form>}</> : <Alert severity="warning">{t("configurationEditor.typeUnavailable")}</Alert>}
-    {onSave ? <Button variant="contained" startIcon={<SaveIcon />} disabled={saving || !rule.typeId || !rule.name.trim() || Boolean(xpathDraftIssue(rule, capabilities))} onClick={onSave}>{t("configurationEditor.saveRule")}</Button> : <Alert severity="info">{t("configurationEditor.saveFirst", { kind: t(`configuration.${kind}`) })}</Alert>}
   </Stack></Paper>
 }
 

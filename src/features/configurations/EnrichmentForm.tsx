@@ -1,3 +1,4 @@
+import { ruleListTemplates } from './CompactRuleList'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -101,7 +102,7 @@ export function EnrichmentForm({ client, rule, type, change }: {
     {networks.data?.length === 0 && <Alert severity="info">{t(prefix + 'empty')}</Alert>}
     {(networks.isFetching || catalog.isFetching) && <LinearProgress />}
     {(networks.error || catalog.error) && <Alert severity="error">{t(prefix + 'error')}</Alert>}
-    <Form formContext={{ properties: catalog.data }} schema={type.schema} uiSchema={ui} validator={validator} formData={rule.configuration}
+    <Form templates={ruleListTemplates} formContext={{ properties: catalog.data }} schema={type.schema} uiSchema={ui} validator={validator} formData={rule.configuration}
       translateString={translateFormString} transformErrors={translateFormErrors} liveValidate showErrorList={false}
       onChange={event => change(event.formData || {})}><span /></Form>
     {available && catalog.data && <ExampleFinder key={JSON.stringify([id, filename])} client={client}

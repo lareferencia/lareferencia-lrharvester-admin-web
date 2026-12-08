@@ -130,6 +130,8 @@ it('keeps an unfinished condition visible when reopening a new rule and blocks p
   fireEvent.change(editor.getByRole('textbox', { name: /Qué nodos buscar/ }), { target: { value: '//dc:title' } })
   await choose('A qué registros se aplica', 'Solo cuando se cumple una condición')
   fireEvent.click(editor.getByRole('button', { name: 'Cerrar' }))
+  const warning = within(screen.getByRole('dialog', { name: '¿Cerrar la regla sin guardar?' }))
+  fireEvent.click(warning.getByRole('button', { name: 'Cerrar sin guardar' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   const profileName = await screen.findByRole('textbox', { name: /Nombre/ })
   fireEvent.change(profileName, { target: { value: 'Perfil nuevo' } })

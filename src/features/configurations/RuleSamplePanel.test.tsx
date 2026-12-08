@@ -53,7 +53,11 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
   expect(sampleRecord).toHaveBeenCalledWith(2, 'oai:test:first', initial)
   fireEvent.click(input)
 
+  fireEvent.click(screen.getByRole('button', { name: 'Volver a configuración' }))
+  expect(screen.queryByRole('button', { name: action })).toBeNull()
   fireEvent.change(screen.getByLabelText('Draft value'), { target: { value: 'edited' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Probar esta regla' }))
+  expect(screen.getByLabelText('Draft value')).toHaveValue('edited')
   fireEvent.click(screen.getByRole('button', { name: action }))
   expect(await screen.findByText(kind === 'validator' ? 'El registro no cumple la regla' : 'La regla modificó el XML.')).toBeTruthy()
   expect(previewRule).toHaveBeenCalledWith(2, expect.objectContaining({ typeId: 'type',
@@ -78,6 +82,7 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
   await screen.findByText('El borrador cambió. Volvé a probar la regla.')
   expect(screen.queryByText(kind === 'validator' ? 'El registro no cumple la regla' : 'La regla modificó el XML.')).toBeNull()
 
+  fireEvent.click(screen.getByRole('button', { name: 'Cambiar registro' }))
   fireEvent.change(screen.getByLabelText('Identificador OAI-PMH'), { target: { value: 'oai:test:123' } })
   fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
   await screen.findByText('oai:test:123')
@@ -90,6 +95,7 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
   fireEvent.click(await screen.findByRole('button', { name: xmlLabel }))
   await screen.findByText(initial === 'PUBLISHED' ? '<original/>' : '<published/>')
 
+  fireEvent.click(screen.getByRole('button', { name: 'Cambiar registro' }))
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Cosecha' }))
   fireEvent.click(await screen.findByRole('option', { name: '#1' }))
   await screen.findByText('Esta cosecha solo dispone del XML original para este registro.')
@@ -129,7 +135,6 @@ it.each(['validator', 'transformer'] as const)('translates sample and execution 
   render(<QueryClientProvider client={new QueryClient()}>
     <RuleSamplePanel kind={kind} client={client} rule={{ name: '', description: null, typeId: 'type', configuration: {} }} />
   </QueryClientProvider>)
-  fireEvent.click(screen.getByRole('button', { name: 'Probar esta regla' }))
   fireEvent.change(screen.getByRole('combobox', { name: 'Repositorio' }), { target: { value: 'FIX' } })
   fireEvent.click(await screen.findByRole('option', { name: 'FIX · Fixture' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Cargar XML' }))
