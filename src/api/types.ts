@@ -70,9 +70,13 @@ export type XPathEvaluation = {
   nodeCount: number | null
   sample: string[]
 }
+export type EnrichmentDecision = {
+  anchor: string; destinations: string[]; outcome: 'added' | 'present' | 'filtered' | 'missing'
+  checks: { property: string; operator: string; expected: unknown; observed: unknown; passed: boolean }[]
+}
 export type RulePreviewResult =
   | { valid: boolean; applicable?: boolean; xpath?: XPathEvaluation; explanation?: EvaluationStep; occurrences: RulePreviewOccurrence[] }
-  | { xml: string; xmlChanged: boolean; identifier: string }
+  | { xml: string; xmlChanged: boolean; identifier: string; enrichmentDecisions?: EnrichmentDecision[] }
 export type Rule = {
   id?: number; typeId: string; className?: string; name: string; description: string | null
   mandatory?: boolean | null; quantifier?: string | null; runOrder?: number | null

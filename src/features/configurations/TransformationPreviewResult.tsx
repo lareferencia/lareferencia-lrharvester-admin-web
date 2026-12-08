@@ -26,11 +26,21 @@ function ValueColumn({ side, values, other }: { side: 'before' | 'after'; values
 export function TransformationPreviewResult({ xml, result, identifier }: {
   xml: string; result: Transformation; identifier: string
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const number = new Intl.NumberFormat(i18n.language, {minimumFractionDigits:2, maximumFractionDigits:20})
+  const display = (v: unknown) => typeof v === "number" ? number.format(v) : JSON.stringify(v) ?? "—"
   const changes = useMemo(() => result.xmlChanged ? compareXmlValues(xml, result.xml) : [], [xml, result.xml, result.xmlChanged])
   const identifierChanged = identifier !== result.identifier
   return <Stack spacing={1.5}>
     <Alert severity="info">{t(prefix + (result.xmlChanged ? 'changed' : 'unchanged'))}</Alert>
+    {result.enrichmentDecisions?.map((decision, index) => <Box key={index} sx={{pl:1.5,borderLeft:3,borderColor:'divider'}}>
+      <Typography variant="subtitle2">{decision.destinations.join(', ')} · {t('configurationEditor.rows.' + decision.outcome)}</Typography>
+      {decision.checks.map((check, i) => <Typography key={i} variant="body2">
+        {check.property.endsWith('/probability') ? 'P' : check.property} = {display(check.observed)}
+        {' · '}{t('configurationEditor.rows.threshold')} {check.operator === 'gte' ? '≥' : '='} {display(check.expected)}
+        {' · '}{t('configurationEditor.rows.' + (check.passed ? 'pass' : 'fail'))}
+      </Typography>)}
+    </Box>)}
     {identifierChanged && <FieldComparison label={t('configurationEditor.sample.identifier')} before={[identifier]} after={[result.identifier]} />}
     {result.xmlChanged && !changes?.length && <Typography variant="body2">
       {t(prefix + (changes ? 'structureOnly' : 'comparisonUnavailable'))}
