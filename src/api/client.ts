@@ -126,6 +126,17 @@ export class ApiClient {
   exportTransformer(id: number) { return this.request<ConfigurationExport>(`/transformers/${id}/export`) }
   importValidator(value: ConfigurationExport) { return this.request<ValidatorConfiguration>('/validators/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }) }
   importTransformer(value: ConfigurationExport) { return this.request<TransformerConfiguration>('/transformers/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }) }
+  enrichmentReferences() {
+    return this.request<{ id: number; acronym: string; files: string[] }[]>('/enrichment-references')
+  }
+  enrichmentProperties(network: number, filename: string) {
+    return this.request<{ producer: string; target: string; property: string; example: string }[]>(
+      `/enrichment-references/${network}/properties?${new URLSearchParams({ filename })}`)
+  }
+  enrichmentExample(network: number, filename: string, producer: string, target: string) {
+    return this.request<{ snapshot: number; identifier: string } | null>(
+      `/enrichment-references/${network}/example?${new URLSearchParams({ filename, producer, target })}`)
+  }
   sampleNetworks() { return this.request<Pick<NetworkSummary, 'id' | 'name' | 'acronym'>[]>('/rule-samples/networks') }
   sampleHarvests(networkId: number) { return this.request<{ id: number; date: string | null }[]>(`/rule-samples/networks/${networkId}/snapshots`) }
   sampleRecord(snapshotId: number, identifier: string, version?: SampleVersion) {

@@ -20,6 +20,7 @@ import { XPathNamespaces } from './XPathNamespaces'
 import { XPathRuleFields } from './XPathRuleFields'
 import { ruleConfigurationError } from './rule-panel-messages'
 import { CopyRuleDialog } from './CopyRuleDialog'
+import { EnrichmentForm } from './EnrichmentForm'
 import { RuleSamplePanel } from './RuleSamplePanel'
 import type { ApiClient } from '../../api/client'
 import type { ApiError } from '../../api/problem-detail'
@@ -156,7 +157,7 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
         onMove={moveRule} onEdit={setSelectedRule} onCopy={rule => setCopyDrafts([rule])} onRemove={requestRemoveRule} />
     </Paper>
     <Stack direction="row" spacing={2}><Button component={Link} to={`/${kind}s`}>{t('configurationEditor.cancel')}</Button><Button variant="contained" startIcon={<SaveIcon />} disabled={busy || !name.trim()} onClick={submit}>{isNew ? t("configurationEditor.create", { kind: kindLabel }) : t("configurationEditor.saveConfiguration")}</Button></Stack>
-    <Drawer anchor="right" open={selectedRule !== null} onClose={() => setSelectedRule(null)} PaperProps={{ sx: { width: { xs: '100%', sm: 620 }, p: 3 } }}>{selectedRule !== null && rules[selectedRule] && <Stack spacing={2}><Stack direction="row" justifyContent="space-between" alignItems="center"><Box><Typography variant="h6">{rules[selectedRule].name || t('configurationEditor.newRule')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.individualRule', { number: selectedRule + 1 })}</Typography></Box><Button onClick={() => setSelectedRule(null)}>{t('configurationEditor.close')}</Button></Stack><Button sx={{ alignSelf: 'flex-start' }} startIcon={<ContentCopyIcon />} disabled={busy} onClick={() => setCopyDrafts([rules[selectedRule]])}>{t('configurationEditor.copy.title')}</Button><RuleEditor rule={rules[selectedRule]} index={selectedRule} kind={kind} types={types.data!} error={saveRule.isError && saveRule.variables?.index === selectedRule ? ruleConfigurationError(t, saveRule.error) ?? saveRule.error.message : ruleErrors[selectedRule]} onChange={updateRule} onDelete={() => requestRemoveRule(selectedRule)} onSave={!isNew ? () => saveRule.mutate({ index: selectedRule, rule: rules[selectedRule] }) : undefined} saving={busy} /><RuleSamplePanel capabilities={capabilitiesFor(rules[selectedRule])} key={selectedRule} client={client} kind={kind} rule={rules[selectedRule]} /></Stack>}</Drawer>
+    <Drawer anchor="right" open={selectedRule !== null} onClose={() => setSelectedRule(null)} PaperProps={{ sx: { width: { xs: '100%', sm: 620 }, p: 3 } }}>{selectedRule !== null && rules[selectedRule] && <Stack spacing={2}><Stack direction="row" justifyContent="space-between" alignItems="center"><Box><Typography variant="h6">{rules[selectedRule].name || t('configurationEditor.newRule')}</Typography><Typography variant="body2" color="text.secondary">{t('configurationEditor.individualRule', { number: selectedRule + 1 })}</Typography></Box><Button onClick={() => setSelectedRule(null)}>{t('configurationEditor.close')}</Button></Stack><Button sx={{ alignSelf: 'flex-start' }} startIcon={<ContentCopyIcon />} disabled={busy} onClick={() => setCopyDrafts([rules[selectedRule]])}>{t('configurationEditor.copy.title')}</Button><RuleEditor client={client} rule={rules[selectedRule]} index={selectedRule} kind={kind} types={types.data!} error={saveRule.isError && saveRule.variables?.index === selectedRule ? ruleConfigurationError(t, saveRule.error) ?? saveRule.error.message : ruleErrors[selectedRule]} onChange={updateRule} onDelete={() => requestRemoveRule(selectedRule)} onSave={!isNew ? () => saveRule.mutate({ index: selectedRule, rule: rules[selectedRule] }) : undefined} saving={busy} /><RuleSamplePanel capabilities={capabilitiesFor(rules[selectedRule])} key={selectedRule} client={client} kind={kind} rule={rules[selectedRule]} /></Stack>}</Drawer>
     {addingRule && <RuleTypePicker kind={kind} types={types.data ?? []} onChoose={addRule} onClose={() => setAddingRule(false)} />}
     {copyDrafts && <CopyRuleDialog capabilitiesFor={capabilitiesFor} client={client} kind={kind} sourceId={isNew ? undefined : id}
       drafts={copyDrafts} savedRules={detail.data?.rules ?? []} onClose={() => setCopyDrafts(null)} />}
@@ -166,7 +167,7 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
   </Stack>
 }
 
-function RuleEditor({ rule, index, kind, types, error, onChange, onDelete, onSave, saving }: { rule: Rule; index: number; kind: Kind; types: RuleType[]; error?: string; onChange: (index: number, patch: Partial<Rule>) => void; onDelete: () => void; onSave?: () => void; saving: boolean }) {
+function RuleEditor({ client, rule, index, kind, types, error, onChange, onDelete, onSave, saving }: { client: ApiClient; rule: Rule; index: number; kind: Kind; types: RuleType[]; error?: string; onChange: (index: number, patch: Partial<Rule>) => void; onDelete: () => void; onSave?: () => void; saving: boolean }) {
   const { t } = useTranslation()
   const ruleType = types.find(type => type.typeId === rule.typeId)
   const [choosingType, setChoosingType] = useState(false)
@@ -202,6 +203,8 @@ function RuleEditor({ rule, index, kind, types, error, onChange, onDelete, onSav
     {error && <Alert severity="error">{error}</Alert>}
     {ruleType ? <><Typography variant="subtitle2">{t("configurationEditor.specificConfiguration", { name: ruleType.name })}</Typography>{ruleType.help && <Alert severity="info">{ruleType.help}</Alert>}{isXPath
       ? <XPathRuleFields key={index} rule={rule} ruleType={ruleType} onChange={patch => onChange(index, patch)} />
+      : rule.typeId === 'transformer--import-enrichments'
+        ? <EnrichmentForm key={index} client={client} rule={rule} type={ruleType} change={configuration => onChange(index, { configuration })} />
       : <Form key={rule.typeId} translateString={translateFormString} transformErrors={translateFormErrors} schema={ruleType.schema} uiSchema={capabilities?.occurrenceSelector
         ? { ...ruleType.uiSchema, expression: { 'ui:widget': OccurrenceSelectorWidget }, namespaces: { 'ui:ObjectFieldTemplate': XPathNamespaces } }
         : capabilities?.elementSelector
