@@ -187,7 +187,10 @@ function RuleEditor({ rule, index, kind, types, error, onChange, onDelete, onSav
     {['ZERO_ONLY', 'ONE_ONLY', 'ZERO_OR_MORE', 'ONE_OR_MORE', 'ALL'].map(value =>
       <MenuItem key={value} value={value}>{t(`configurationEditor.quantifiers.${value}`)}</MenuItem>)}
   </TextField>
-  return <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}><Stack spacing={2}><Stack direction="row" justifyContent="space-between"><Typography variant="subtitle1">{t("configurationEditor.rules")} {index + 1}</Typography><Button color="error" size="small" startIcon={<DeleteIcon />} onClick={onDelete}>{t("configurationEditor.remove")}</Button></Stack>
+  return <Paper variant="outlined" sx={{
+    p: 2, bgcolor: 'grey.50',
+    '& form .MuiTypography-h5': { typography: 'subtitle2', fontWeight: 600, letterSpacing: 'normal' },
+  }}><Stack spacing={2}><Stack direction="row" justifyContent="space-between"><Typography variant="subtitle1">{t("configurationEditor.rules")} {index + 1}</Typography><Button color="error" size="small" startIcon={<DeleteIcon />} onClick={onDelete}>{t("configurationEditor.remove")}</Button></Stack>
     <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
       <Box><Typography variant="caption" color="text.secondary">{t('configurationEditor.type')}</Typography>
         <Typography>{ruleType?.name ?? (rule.typeId || t('configurationEditor.unavailableType'))}</Typography></Box>
