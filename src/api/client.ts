@@ -137,6 +137,14 @@ export class ApiClient {
     return this.request<{ snapshot: number; identifier: string } | null>(
       `/enrichment-references/${network}/example?${new URLSearchParams({ filename, producer, target })}`)
   }
+  resourceLinkDefaults() {
+    return this.request<{ format: string; xpath: string; origin: 'installation' | 'platform' }[]>('/resource-link-settings')
+  }
+  previewResourceLinks(draft: { networkId: number; snapshotId: number; identifier: string; format: string; xpath: string }) {
+    return this.request<string[]>('/resource-link-settings/preview', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+    })
+  }
   sampleNetworks() { return this.request<Pick<NetworkSummary, 'id' | 'name' | 'acronym'>[]>('/rule-samples/networks') }
   sampleHarvests(networkId: number) { return this.request<{ id: number; date: string | null }[]>(`/rule-samples/networks/${networkId}/snapshots`) }
   sampleRecord(snapshotId: number, identifier: string, version?: SampleVersion) {

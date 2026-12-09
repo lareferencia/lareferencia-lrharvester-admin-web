@@ -1,0 +1,53 @@
+export const resourceLinkTranslations = {
+  "es": {
+    "title": "Enlace al recurso",
+    "platform": "Predeterminado de la plataforma",
+    "installation": "Heredado de la instalación",
+    "custom": "Personalizado para esta fuente",
+    "customize": "Personalizar para esta fuente",
+    "restore": "Volver al predeterminado",
+    "harvest": "Cosecha",
+    "identifier": "Identificador OAI-PMH (opcional)",
+    "test": "Probar con un registro",
+    "first": "Primer registro activo si se deja vacío.",
+    "empty": "No se encontró un enlace al recurso.",
+    "error": "No se pudo completar la consulta.",
+    "RESOURCE_FORMAT_MISMATCH": "El formato de la cosecha debe coincidir con el seleccionado.",
+    "RESOURCE_XPATH_INVALID": "El XPath debe seleccionar nodos XML.",
+    "primary": "Primer enlace que se abrirá"
+  },
+  "en": {
+    "title": "Resource link",
+    "platform": "Platform default",
+    "installation": "Inherited from installation",
+    "custom": "Customized for this source",
+    "customize": "Customize for this source",
+    "restore": "Restore default",
+    "harvest": "Harvest",
+    "identifier": "OAI-PMH identifier (optional)",
+    "test": "Test with a record",
+    "first": "Leave empty to use the first active record.",
+    "empty": "No resource link was found.",
+    "error": "Could not complete the request.",
+    "RESOURCE_FORMAT_MISMATCH": "Choose a harvest with the selected storage format.",
+    "RESOURCE_XPATH_INVALID": "XPath must select XML nodes.",
+    "primary": "First link to open"
+  },
+  "pt": {
+    "title": "Ligação ao recurso",
+    "platform": "Predefinição da plataforma",
+    "installation": "Herdado da instalação",
+    "custom": "Personalizado para esta fonte",
+    "customize": "Personalizar para esta fonte",
+    "restore": "Repor a predefinição",
+    "harvest": "Recolha",
+    "identifier": "Identificador OAI-PMH (opcional)",
+    "test": "Testar com um registo",
+    "first": "Deixe em branco para usar o primeiro registo ativo.",
+    "empty": "Não foi encontrada uma ligação ao recurso.",
+    "error": "Não foi possível concluir o pedido.",
+    "RESOURCE_FORMAT_MISMATCH": "Selecione uma recolha com o formato de armazenamento escolhido.",
+    "RESOURCE_XPATH_INVALID": "A expressão XPath deve selecionar nós XML.",
+    "primary": "Primeira ligação a abrir"
+  }
+}

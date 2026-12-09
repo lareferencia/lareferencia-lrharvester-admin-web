@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClient } from '../../api/client'
-import type { Network, NetworkRequest } from '../../api/types'
+import type { AttributeProfile, Network, NetworkRequest } from '../../api/types'
 import { NetworkEditPage } from './NetworkEditPage'
 
 vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<typeof import('react-i18next')>(), useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'es' } }) }))
@@ -12,7 +12,7 @@ vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<type
 beforeEach(async () => { await i18n.changeLanguage('es') })
 afterEach(cleanup)
 
-async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'metadataPrefix' | 'metadataStoreSchema' | 'acronym'>> = {}) {
+async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'metadataPrefix' | 'metadataStoreSchema' | 'acronym' | 'attributes' | 'resourceLinkXpaths'>> = {}, profiles: AttributeProfile[] = []) {
   let saved: Network = {
     id: 1, acronym: 'PA', name: 'Panamá', institutionName: 'SENACYT', institutionAcronym: null,
     published: false, originUrl: 'https://oai.lareferencia.info/request', metadataPrefix: 'oai_dc',
@@ -27,8 +27,10 @@ async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'm
   const client = {
     network: vi.fn(async () => saved), updateNetwork, networkTags: vi.fn(async () => ['piloto']),
     validators: vi.fn(async () => ({ items: [] })), transformers: vi.fn(async () => ({ items: [] })),
-    attributeProfiles: vi.fn(async () => []),
-    capabilities: vi.fn(async () => ({ metadataFormats: ['oai_dc', 'datacite'], metadataStoreSchemas: ['xoai', 'oai_dc'] })),
+    attributeProfiles: vi.fn(async () => profiles),
+    resourceLinkDefaults: vi.fn(async () => [{ format: 'xoai', xpath: '//default', origin: 'platform' }, { format: 'xoai_openaire', xpath: '//openaire', origin: 'platform' }]),
+    sampleHarvests: vi.fn(async () => []),
+    capabilities: vi.fn(async () => ({ metadataFormats: ['oai_dc', 'datacite'], metadataStoreSchemas: ['xoai', 'oai_dc', 'xoai_openaire'] })),
     applicationActions: vi.fn(async () => []), networkRuntime: vi.fn(async () => []), networkActions: vi.fn(async () => []),
   } as unknown as ApiClient
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -157,4 +159,20 @@ describe('NetworkEditPage acronym validation (issue #104)', () => {
     await waitFor(() => expect(screen.getByLabelText('networks.acronym')).toHaveAttribute('aria-invalid', 'true'))
     expect(updateNetwork).not.toHaveBeenCalled()
   })
+})
+
+it('edits each storage format in Main without selecting an attribute profile', async () => {
+  const { updateNetwork } = await openEditor([], { resourceLinkXpaths: { xoai: '//old' } })
+  fireEvent.click(await screen.findByText('resourceLinks.title · xoai'))
+  fireEvent.click(await screen.findByRole('button', { name: 'resourceLinks.restore' }))
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'networks.storageFormat' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'xoai_openaire' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'resourceLinks.customize' }))
+  fireEvent.change(screen.getByLabelText('XPath'), { target: { value: '//new' } })
+  fireEvent.click(screen.getByRole('tab', { name: 'networks.profile' }))
+  expect(screen.queryByText(/resourceLinks.title/)).toBeNull()
+  clickButton('networks.saveChanges')
+  await waitFor(() => expect(updateNetwork).toHaveBeenCalledWith(1, expect.objectContaining({
+    metadataStoreSchema: 'xoai_openaire', resourceLinkXpaths: { xoai_openaire: '//new' }, attributes: {},
+  })))
 })

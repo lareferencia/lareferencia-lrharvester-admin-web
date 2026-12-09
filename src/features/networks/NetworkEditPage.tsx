@@ -1,3 +1,4 @@
+import { ResourceLinkFields } from './ResourceLinkFields'
 import { NetworkTagsField } from './NetworkTagsField'
 import { translateFormString, translateFormErrors } from '../../i18n/forms'
 import { localizeSchema, localizeProfileUiSchema } from '../../i18n/schema'
@@ -10,7 +11,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Controller, useForm, type UseFormReturn } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import type { ApiClient } from '../../api/client'
 import type { ApiError } from '../../api/problem-detail'
@@ -26,6 +27,7 @@ const createNetworkFormSchema = () => z.object({
   originUrl: z.string().url(uiText('absoluteUrl')),
   metadataPrefix: z.string(),
   metadataStoreSchema: z.string(),
+  resourceLinkXpaths: z.record(z.string(), z.string()),
   scheduleCronExpression: z.string(),
   published: z.boolean(),
   tags: z.array(z.string()),
@@ -37,7 +39,7 @@ const createNetworkFormSchema = () => z.object({
 })
 
 type NetworkForm = z.infer<ReturnType<typeof createNetworkFormSchema>>
-const initialValues: NetworkForm = { acronym: '', name: '', institutionName: '', institutionAcronym: '', originUrl: '', metadataPrefix: 'oai_dc', metadataStoreSchema: 'xoai', scheduleCronExpression: '', published: false, tags: [], sets: [], prevalidatorId: '', validatorId: '', transformerId: '', secondaryTransformerId: '' }
+const initialValues: NetworkForm = { acronym: '', name: '', institutionName: '', institutionAcronym: '', originUrl: '', metadataPrefix: 'oai_dc', metadataStoreSchema: 'xoai', resourceLinkXpaths: {}, scheduleCronExpression: '', published: false, tags: [], sets: [], prevalidatorId: '', validatorId: '', transformerId: '', secondaryTransformerId: '' }
 
 type TabName = 'general' | 'processing' | 'profile' | 'actions'
 
@@ -67,6 +69,7 @@ export function NetworkEditPage({ client }: { client: ApiClient }) {
       acronym: network.data.acronym, name: network.data.name, institutionName: network.data.institutionName,
       institutionAcronym: network.data.institutionAcronym || '', originUrl: network.data.originUrl,
       metadataPrefix: network.data.metadataPrefix || 'oai_dc', metadataStoreSchema: network.data.metadataStoreSchema || 'xoai',
+      resourceLinkXpaths: network.data.resourceLinkXpaths ?? {},
       scheduleCronExpression: network.data.scheduleCronExpression || '', published: network.data.published,
       tags: network.data.tags || [], sets: network.data.sets || [], prevalidatorId: asSelectValue(network.data.prevalidatorId), validatorId: asSelectValue(network.data.validatorId),
       transformerId: asSelectValue(network.data.transformerId), secondaryTransformerId: asSelectValue(network.data.secondaryTransformerId),
@@ -99,7 +102,7 @@ export function NetworkEditPage({ client }: { client: ApiClient }) {
   const onSubmit = (value: NetworkForm) => update.mutate({
     acronym: value.acronym, name: value.name.trim(), institutionName: value.institutionName.trim(), institutionAcronym: blankToNull(value.institutionAcronym),
     published: value.published, originUrl: value.originUrl.trim(), metadataPrefix: blankToNull(value.metadataPrefix), metadataStoreSchema: blankToNull(value.metadataStoreSchema),
-    tags: value.tags, sets: value.sets.map(item => item.trim()).filter(Boolean), attributes, properties, scheduleCronExpression: blankToNull(value.scheduleCronExpression),
+    resourceLinkXpaths: value.resourceLinkXpaths, tags: value.tags, sets: value.sets.map(item => item.trim()).filter(Boolean), attributes, properties, scheduleCronExpression: blankToNull(value.scheduleCronExpression),
     prevalidatorId: asId(value.prevalidatorId), validatorId: asId(value.validatorId), transformerId: asId(value.transformerId), secondaryTransformerId: asId(value.secondaryTransformerId),
   })
 
@@ -110,7 +113,11 @@ export function NetworkEditPage({ client }: { client: ApiClient }) {
     {update.isError && <ApiProblemAlert error={update.error as ApiError} />}
     <Paper variant="outlined"><Tabs value={tab} onChange={(_, next: TabName) => setTab(next)} variant="scrollable" scrollButtons="auto"><Tab value="general" label={t('networks.main')} /><Tab value="processing" label={t('networks.processing')} /><Tab value="profile" label={t('networks.profile')} /><Tab value="actions" label={t('networks.actionSchedule')} /></Tabs>
       <Box sx={{ p: 3 }}>
-        {tab === 'general' && <Stack spacing={2}><GeneralFields form={form} capabilities={capabilities.data!} /><Controller control={form.control} name="tags" render={({ field }) => <NetworkTagsField client={client} value={field.value} onChange={field.onChange} />} /></Stack>}
+        {tab === 'general' && <Stack spacing={2}><GeneralFields form={form} capabilities={capabilities.data!}>
+          <Controller control={form.control} name="resourceLinkXpaths" render={({ field }) =>
+            <ResourceLinkFields client={client} networkId={id} format={form.watch('metadataStoreSchema')}
+              overrides={field.value} onChange={field.onChange} />} />
+        </GeneralFields><Controller control={form.control} name="tags" render={({ field }) => <NetworkTagsField client={client} value={field.value} onChange={field.onChange} />} /></Stack>}
         {tab === 'processing' && <ProcessingFields form={form} validators={validators.data!.items} transformers={transformers.data!.items} />}
         {tab === 'profile' && <ProfileFields profile={profile} profiles={profiles.data!} attributes={attributes} setAttributes={setAttributes} />}
         {tab === 'actions' && <NetworkActionsEditor client={client} networkId={id} actions={networkActions.data || []} catalog={applicationActions.data || []} loading={networkActions.isLoading} disabled={active} />}
@@ -148,7 +155,7 @@ function ActionConfigurationForm({ action, disabled, saving, onSave }: { action:
   return <Stack spacing={1} sx={{ pt: 1 }}><Typography variant="subtitle2">{uiText('executionOptions')}</Typography><Form translateString={translateFormString} transformErrors={translateFormErrors} schema={localizeSchema(action.schema)} uiSchema={action.uiSchema} validator={validator} formData={configuration} disabled={disabled} onChange={event => setConfiguration((event.formData || {}) as Record<string, unknown>)} showErrorList={false}><span /></Form><Box><Button size="small" variant="outlined" disabled={disabled || saving} onClick={() => onSave(configuration)}>{uiText('saveOptions')}</Button></Box></Stack>
 }
 
-function GeneralFields({ form, capabilities }: { form: UseFormReturn<NetworkForm>; capabilities: Capabilities }) {
+function GeneralFields({ form, capabilities, children }: { form: UseFormReturn<NetworkForm>; capabilities: Capabilities; children: ReactNode }) {
   const { register, control, formState: { errors } } = form
   const { t } = useTranslation()
   const cronValue = form.watch('scheduleCronExpression')
@@ -164,6 +171,7 @@ function GeneralFields({ form, capabilities }: { form: UseFormReturn<NetworkForm
       <Controller control={control} name="metadataPrefix" render={({ field }) => <TextField select fullWidth label={t('networks.metadataPrefix')} name={field.name} value={field.value} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}>{capabilities.metadataFormats.map(format => <MenuItem key={format} value={format}>{format}</MenuItem>)}</TextField>} />
       <Controller control={control} name="metadataStoreSchema" render={({ field }) => <TextField select fullWidth label={t('networks.storageFormat')} name={field.name} value={field.value} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref}>{capabilities.metadataStoreSchemas.map(format => <MenuItem key={format} value={format}>{format}</MenuItem>)}</TextField>} />
     </Stack>
+    {children}
     <Controller control={control} name="sets" render={({ field }) => <Autocomplete
       multiple freeSolo autoSelect options={[]} value={field.value}
       // Commit the typed set on blur, including when clicking Save or another tab.

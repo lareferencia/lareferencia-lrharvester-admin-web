@@ -36,7 +36,7 @@ export type NetworkSummary = {
 export type Network = {
   id: number; published: boolean; acronym: string; name: string; institutionName: string
   institutionAcronym: string | null; originUrl: string; metadataPrefix: string | null
-  tags?: string[]; metadataStoreSchema: string | null; sets: string[]; attributes: Record<string, unknown>
+  tags?: string[]; resourceLinkXpaths?: Record<string, string>; metadataStoreSchema: string | null; sets: string[]; attributes: Record<string, unknown>
   properties: Record<string, boolean>; scheduleCronExpression: string | null
   prevalidatorId: number | null; validatorId: number | null; transformerId: number | null; secondaryTransformerId: number | null
 }
