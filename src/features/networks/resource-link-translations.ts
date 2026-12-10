@@ -1,5 +1,9 @@
 export const resourceLinkTranslations = {
   "es": {
+    "open": "Ir al recurso",
+    "alternatives": "Otros enlaces ({{count}})",
+    "readError": "No se pudo obtener el enlace al recurso.",
+    "RESOURCE_FORMAT_UNKNOWN": "El formato de esta cosecha no está disponible.",
     "title": "Enlace al recurso",
     "platform": "Predeterminado de la plataforma",
     "installation": "Heredado de la instalación",
@@ -17,6 +21,10 @@ export const resourceLinkTranslations = {
     "primary": "Primer enlace que se abrirá"
   },
   "en": {
+    "open": "Open resource",
+    "alternatives": "Other links ({{count}})",
+    "readError": "Could not retrieve the resource link.",
+    "RESOURCE_FORMAT_UNKNOWN": "The storage format for this harvest is unavailable.",
     "title": "Resource link",
     "platform": "Platform default",
     "installation": "Inherited from installation",
@@ -34,6 +42,10 @@ export const resourceLinkTranslations = {
     "primary": "First link to open"
   },
   "pt": {
+    "open": "Abrir recurso",
+    "alternatives": "Outras ligações ({{count}})",
+    "readError": "Não foi possível obter a ligação ao recurso.",
+    "RESOURCE_FORMAT_UNKNOWN": "O formato de armazenamento desta recolha está indisponível.",
     "title": "Ligação ao recurso",
     "platform": "Predefinição da plataforma",
     "installation": "Herdado da instalação",

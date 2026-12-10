@@ -227,6 +227,17 @@ export class ApiClient {
   diagnosticSummary(snapshotId: number, filters: DiagnosticQuery['filters']) { return this.request<DiagnosticSummary>(`/snapshots/${snapshotId}/diagnostics/summary/query`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filters }) }) }
   diagnosticRecords(snapshotId: number, query: DiagnosticQuery) { return this.request<PageResponse<DiagnosticRecord>>(`/snapshots/${snapshotId}/diagnostics/records/query`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(query) }) }
   diagnosticOccurrences(snapshotId: number, ruleId: number, filters: DiagnosticQuery['filters']) { return this.request<RuleOccurrences>(`/snapshots/${snapshotId}/diagnostics/rules/${ruleId}/occurrences/query`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filters }) }) }
+  async diagnosticResourceLinks(acronym: string, snapshotId: number, identifier: string, signal: AbortSignal) {
+    const query = new URLSearchParams({ identifier })
+    const links = await this.request<unknown>(
+      `/dashboard/validation/source/${encodeURIComponent(acronym)}/${snapshotId}/resource-links?${query}`, { signal },
+    )
+    if (!Array.isArray(links) || !links.every((url): url is string =>
+      typeof url === 'string' && /^https?:\/\//i.test(url) && URL.canParse(url))) {
+      throw new Error('Invalid resource links')
+    }
+    return links
+  }
   diagnosticMetadata(snapshotId: number, identifier: string) { return this.requestText(`/snapshots/${snapshotId}/diagnostics/records/metadata?identifier=${encodeURIComponent(identifier)}`) }
   snapshotLogs(snapshotId: number) { return this.request<PageResponse<SnapshotLogEntry>>(`/snapshots/${snapshotId}/logs?page=0&size=100`) }
   runtimeExecutions() { return this.request<TaskExecution[]>('/runtime/executions') }

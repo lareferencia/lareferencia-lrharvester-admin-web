@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClient } from '../../api/client'
 import { ApiError } from '../../api/problem-detail'
 import type { DiagnosticRule, Snapshot } from '../../api/types'
-import { uiText } from '../../i18n'
+import i18n, { uiText } from '../../i18n'
 import { DiagnosticsPage } from './DiagnosticsPage'
 
 afterEach(cleanup)
@@ -24,6 +24,7 @@ function fixture() {
     diagnosticRecords: vi.fn().mockResolvedValue({ items: [record], totalPages: 1 }),
     diagnosticSummary: vi.fn().mockResolvedValue({ size: 4, validSize: 2, transformedSize: 1, rules: [rule] }),
     diagnosticOccurrences: vi.fn().mockResolvedValue({ valid: [], invalid: [] }),
+    diagnosticResourceLinks: vi.fn().mockResolvedValue([]),
     diagnosticMetadata: vi.fn().mockResolvedValue('<metadata/>'),
   }
 }
@@ -69,6 +70,37 @@ describe('Historical diagnostics in Admin', () => {
     fireEvent.click(screen.getByRole('button', { name: uiText('retryRead') }))
     expect(await screen.findByText(uiText('noFilteredRecords'))).toBeVisible()
     expect(client.diagnosticRecords.mock.calls).toEqual(Array(2).fill([6, { filters: [{ field: 'IDENTIFIER', operator: 'CONTAINS', value: 'abc' }], page: 2, size: 25 }]))
+  })
+  it('opens the same resource from the row and detail and keeps OAI-PMH separate', async () => {
+    const client = fixture()
+    const primary = 'https://example.org/item'
+    const alternative = 'https://example.org/file'
+    client.diagnosticResourceLinks.mockResolvedValue([primary, alternative])
+    client.diagnosticRecords.mockResolvedValue({ items: [{ ...record, origin: 'https://example.org/oai', metadataPrefix: 'xoai' }], totalPages: 1 })
+    const replace = vi.fn()
+    const popup = vi.spyOn(window, 'open').mockReturnValue({ location: { replace } } as unknown as Window)
+    try {
+      open(client)
+      const row = await screen.findByRole('row', { name: /oai:test/ })
+      const openLabel = i18n.t('resourceLinks.open')
+      const alternativesLabel = i18n.t('resourceLinks.alternatives', { count: 1 })
+      expect(client.diagnosticResourceLinks).not.toHaveBeenCalled()
+      fireEvent.click(within(row).getByRole('button', { name: openLabel }))
+      await waitFor(() => expect(replace).toHaveBeenCalledWith(primary))
+      fireEvent.click(await within(row).findByRole('button', { name: alternativesLabel }))
+      const linksDialog = within(await screen.findByRole('dialog', { name: alternativesLabel }))
+      expect(linksDialog.getByRole('link')).toHaveAttribute('href', alternative)
+      fireEvent.click(linksDialog.getByRole('button', { name: i18n.t('common.close') }))
+      fireEvent.click(within(row).getByRole('button', { name: uiText('detail') }))
+      const detail = within(await screen.findByRole('dialog', { name: uiText('validationDetails') }))
+      expect(detail.getByRole('link', { name: uiText('openOai') })).toHaveAttribute('href', expect.stringContaining('verb=GetRecord'))
+      fireEvent.click(detail.getByRole('button', { name: openLabel }))
+      await waitFor(() => expect(replace.mock.calls).toEqual([[primary], [primary]]))
+      fireEvent.click(detail.getByRole('button', { name: alternativesLabel }))
+      expect(within(await screen.findByRole('dialog', { name: alternativesLabel })).getByRole('link')).toHaveAttribute('href', alternative)
+    } finally {
+      popup.mockRestore()
+    }
   })
   it('loads published XML only after the tab opens and resets the tab when the record is reopened', async () => {
     const client = fixture()
