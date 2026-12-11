@@ -133,10 +133,6 @@ export class ApiClient {
     return this.request<{ producer: string; target: string; property: string; example: string }[]>(
       `/enrichment-references/${network}/properties?${new URLSearchParams({ filename })}`)
   }
-  enrichmentExample(network: number, filename: string, producer: string, target: string) {
-    return this.request<{ snapshot: number; identifier: string } | null>(
-      `/enrichment-references/${network}/example?${new URLSearchParams({ filename, producer, target })}`)
-  }
   resourceLinkDefaults() {
     return this.request<{ format: string; xpath: string; origin: 'installation' | 'platform' }[]>('/resource-link-settings')
   }

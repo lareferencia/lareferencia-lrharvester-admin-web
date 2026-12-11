@@ -7,7 +7,7 @@ const resources = {
     workspace: { dirty: 'Cambios sin guardar', hideTest: 'Volver a configuración', changeRecord: 'Cambiar registro',
       closeTitle: '¿Cerrar la regla sin guardar?', closeHint: 'Los cambios seguirán en el borrador mientras permanezcas en este perfil. Si salís del perfil, se perderán.',
       closeDraft: 'Cerrar sin guardar', keepEditing: 'Seguir editando' },
-    enrichment: { property: 'Propiedad JSON', propertyHelp: 'Por ejemplo value, advantage o probability.', network: 'Red de referencia (solo para probar)', help: 'La red sirve para explorar un archivo y probar la regla. Solo se guarda el nombre del archivo. Cada red usa su propia copia.', empty: 'No hay redes con una edición SQLite disponible.', error: 'No se pudo consultar la edición de referencia.', field: 'Campo para buscar el ejemplo', find: 'Buscar registro de ejemplo', missing: 'Ningún registro activo coincide con el campo y el hash original.', harvest: 'Cosecha' },
+    enrichment: { property: 'Propiedad JSON', propertyHelp: 'Por ejemplo value, advantage o probability.', network: 'Red de referencia', help: 'Esta red sugiere archivos, productores, campos y propiedades. Al ejecutar la regla, cada red usa su propia copia del archivo.', empty: 'No hay redes con una edición SQLite disponible.', error: 'No se pudo consultar la edición de referencia.' },
     catalog: {
       validator: 'Elegir regla de validación',
       transformer: 'Elegir regla de transformación',
@@ -240,7 +240,7 @@ const resources = {
     workspace: { dirty: 'Unsaved changes', hideTest: 'Back to configuration', changeRecord: 'Change record',
       closeTitle: 'Close the rule without saving?', closeHint: 'Your changes will stay in the draft while you remain on this profile. Leaving the profile will discard them.',
       closeDraft: 'Close without saving', keepEditing: 'Keep editing' },
-    enrichment: { property: 'JSON property', propertyHelp: 'For example value, advantage or probability.', network: 'Reference network (testing only)', help: 'Use this network to explore a file and test the rule. Only the filename is saved for the edition. Each network uses its own copy.', empty: 'No networks have an available SQLite edition.', error: 'Could not read the reference edition.', field: 'Field to find an example', find: 'Find example record', missing: 'No active record matches this field and original hash.', harvest: 'Harvest' },
+    enrichment: { property: 'JSON property', propertyHelp: 'For example value, advantage or probability.', network: 'Reference network', help: 'This network provides suggestions for files, producers, fields and properties. When the rule runs, each network uses its own copy of the file.', empty: 'No networks have an available SQLite edition.', error: 'Could not read the reference edition.' },
     catalog: {
       validator: 'Choose a validation rule',
       transformer: 'Choose a transformation rule',
@@ -473,7 +473,7 @@ const resources = {
     workspace: { dirty: 'Alterações por guardar', hideTest: 'Voltar à configuração', changeRecord: 'Alterar registo',
       closeTitle: 'Fechar a regra sem guardar?', closeHint: 'As alterações ficam no rascunho enquanto permanecer neste perfil. Se sair do perfil, perde essas alterações.',
       closeDraft: 'Fechar sem guardar', keepEditing: 'Continuar a editar' },
-    enrichment: { property: 'Propriedade JSON', propertyHelp: 'Por exemplo value, advantage ou probability.', network: 'Rede de referência (apenas para testar)', help: 'Use a rede para explorar um ficheiro e testar a regra. Apenas o nome do ficheiro é guardado para a edição. Cada rede usa a sua própria cópia.', empty: 'Nenhuma rede tem uma edição SQLite disponível.', error: 'Não foi possível consultar a edição de referência.', field: 'Campo para procurar um exemplo', find: 'Procurar registo de exemplo', missing: 'Nenhum registo ativo corresponde ao campo e ao hash original.', harvest: 'Recolha' },
+    enrichment: { property: 'Propriedade JSON', propertyHelp: 'Por exemplo value, advantage ou probability.', network: 'Rede de referência', help: 'Esta rede sugere ficheiros, produtores, campos e propriedades. Ao executar a regra, cada rede usa a sua própria cópia do ficheiro.', empty: 'Nenhuma rede tem uma edição SQLite disponível.', error: 'Não foi possível consultar a edição de referência.' },
     catalog: {
       validator: 'Escolher regra de validação',
       transformer: 'Escolher regra de transformação',

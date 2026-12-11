@@ -55,20 +55,16 @@ function editor(configuration: Record<string, unknown>, client = { enrichmentRef
 
 
 it.each([['rights', 'dc.rights.license_l2', 'jurisdiction', 'CO'], ['ford', 'dc.subject.ford_field', 'advantage', '0.4525']])(
-  'uses a reference network for %s suggestions and preview only', async (producer, target, property, example) => {
+  'uses a reference network for %s field suggestions', async (producer, target, property, example) => {
     await i18n.changeLanguage('es')
     const config = { filename: 'qa.sqlite', fields: [{ producer, source: target, property: 'value' }] }
-    const search = vi.fn(async () => ({ snapshot: 6, identifier: 'oai:test' }))
     const client = {
       enrichmentReferences: async () => [{ id: 33, acronym: 'AREANDINA', files: ['qa.sqlite'] }],
       enrichmentProperties: async () => [{ producer, target, property, example }],
-      enrichmentExample: search,
-      sampleRecord: async () => ({ xml: '<metadata/>', identifier: 'oai:test', hash: 'hash' }),
     } as unknown as ApiClient
     const save = editor(config, client)
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /Red de referencia/ }))
     fireEvent.click(await screen.findByRole('option', { name: 'AREANDINA' }))
-    const find = await screen.findByRole('button', { name: 'Buscar registro de ejemplo' })
     const input = screen.getByRole('combobox', { name: 'Propiedad' })
     input.focus()
     fireEvent.mouseDown(input)
@@ -76,9 +72,6 @@ it.each([['rights', 'dc.rights.license_l2', 'jurisdiction', 'CO'], ['ford', 'dc.
     expect(JSON.parse(JSON.stringify(save.mock.lastCall?.[0]))).toEqual({
       filename: 'qa.sqlite', fields: [{ producer, source: target, property }],
     })
-    fireEvent.click(find)
-    await screen.findByRole('button', { name: 'Transformar este XML' })
-    expect(search).toHaveBeenCalledWith(33, 'qa.sqlite', producer, target)
   },
 )
 

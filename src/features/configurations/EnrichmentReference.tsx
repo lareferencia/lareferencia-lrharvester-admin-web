@@ -1,17 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Alert, Autocomplete, Button, LinearProgress, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Autocomplete, LinearProgress, MenuItem, Stack, TextField } from '@mui/material'
 import type { ApiClient } from '../../api/client'
-import type { Rule } from '../../api/types'
 import type { UiSchema, WidgetProps } from '@rjsf/utils'
 import type { EnrichmentField } from './EnrichmentRows'
 import type { SuggestionProviderProps } from './SchemaRuleForm'
-import { RulePreview } from './RulePreview'
 
 const prefix = 'configurationEditor.enrichment.'
 type Properties = Awaited<ReturnType<ApiClient['enrichmentProperties']>>
-const distinct = (values: string[]) => [...new Set(values)]
 function SuggestedText({ id, label, value, options, onChange, onFocus, onBlur, required, disabled, readonly, rawErrors, schema }: WidgetProps) {
   return <Autocomplete freeSolo size="small" id={id} options={options.suggestions as string[]}
     value={value ?? ''} disabled={disabled} readOnly={readonly}
@@ -69,36 +66,5 @@ export function EnrichmentReference({ client, rule, uiSchema, children }: Sugges
     {(networks.isFetching || catalog.isFetching) && <LinearProgress />}
     {(networks.error || catalog.error) && <Alert severity="error">{t(prefix + 'error')}</Alert>}
     {children(suggestionsUi(uiSchema, reference?.files ?? []), { catalog: catalog.data ?? [] })}
-    {available && catalog.data && <ExampleFinder key={JSON.stringify([id, filename])} client={client}
-      network={id!} filename={filename} properties={catalog.data} rule={rule} />}
-  </Stack>
-}
-
-function ExampleFinder({ client, network, filename, properties, rule }: {
-  client: ApiClient; network: number; filename: string; properties: Properties; rule: Rule
-}) {
-  const { t } = useTranslation()
-  const fields = distinct(properties.map(row => JSON.stringify([row.producer, row.target])))
-  const [choice, setChoice] = useState('')
-  const field = fields.includes(choice) ? choice : fields[0] ?? ''
-  const example = useQuery({ queryKey: ['enrichment-example', network, filename, field], enabled: false,
-    queryFn: () => { const [producer, target] = JSON.parse(field); return client.enrichmentExample(network, filename, producer, target) } })
-  const match = example.data
-  const record = useQuery({ queryKey: ['sample-xml', match?.snapshot, match?.identifier, 'ORIGINAL'],
-    enabled: !!match, queryFn: () => client.sampleRecord(match!.snapshot, match!.identifier, 'ORIGINAL') })
-  return <Stack spacing={1}>
-    <TextField select label={t(prefix + 'field')} value={field} onChange={event => setChoice(event.target.value)}>
-      {fields.map(pair => <MenuItem key={pair} value={pair}>{JSON.parse(pair).join(' · ')}</MenuItem>)}
-    </TextField>
-    <Button disabled={!field || example.isFetching} onClick={() => void example.refetch()}>{t(prefix + 'find')}</Button>
-    {(example.isFetching || record.isFetching) && <LinearProgress />}
-    {(example.error || record.error) && <Alert severity="error">{t(prefix + 'error')}</Alert>}
-    {example.isSuccess && !match && <Alert severity="info">{t(prefix + 'missing')}</Alert>}
-    {match && record.data?.xml && record.data.hash && <>
-      <Typography>{t(prefix + 'harvest')} #{match.snapshot} · {match.identifier}</Typography>
-      <RulePreview key={JSON.stringify([field, match.snapshot, match.identifier])} kind="transformer" client={client}
-        snapshot={match.snapshot} xml={record.data.xml} request={{ identifier: match.identifier, version: 'ORIGINAL',
-          hash: record.data.hash, typeId: rule.typeId, configuration: rule.configuration }} />
-    </>}
   </Stack>
 }
