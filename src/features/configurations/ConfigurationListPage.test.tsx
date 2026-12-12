@@ -26,3 +26,15 @@ it('explains that dARK uses a transformer even when it has no associated network
   expect(within(dialog).getByRole('button', { name: 'Eliminar' })).toBeDisabled()
   expect(transformerUsage).toHaveBeenCalledWith(7)
 })
+
+it('opens the page containing the 201st profile', async () => {
+  const items = Array.from({ length: 201 }, (_, index) => ({ id: index + 1, name: 'Profile ' + (index + 1) }))
+  const validators = vi.fn(async (page: number) => ({ items: items.slice(page * 200, (page + 1) * 200), totalPages: 2 }))
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+    <ConfigurationListPage kind="validator" client={{ validators } as unknown as ApiClient} />
+  </MemoryRouter></QueryClientProvider>)
+  await screen.findByText('Profile 200')
+  fireEvent.click(screen.getByText('2', { selector: 'button' }))
+  expect(await screen.findByText('Profile 201')).toBeVisible()
+  expect(validators).toHaveBeenCalledWith(1)
+})

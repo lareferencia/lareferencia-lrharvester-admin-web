@@ -12,7 +12,7 @@ vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<type
 beforeEach(async () => { await i18n.changeLanguage('es') })
 afterEach(cleanup)
 
-async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'metadataPrefix' | 'metadataStoreSchema' | 'acronym' | 'attributes' | 'resourceLinkXpaths'>> = {}, profiles: AttributeProfile[] = []) {
+async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'metadataPrefix' | 'metadataStoreSchema' | 'acronym' | 'attributes' | 'resourceLinkXpaths' | 'transformerId'>> = {}, profiles: AttributeProfile[] = []) {
   let saved: Network = {
     id: 1, acronym: 'PA', name: 'Panamá', institutionName: 'SENACYT', institutionAcronym: null,
     published: false, originUrl: 'https://oai.lareferencia.info/request', metadataPrefix: 'oai_dc',
@@ -26,7 +26,12 @@ async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'm
   })
   const client = {
     network: vi.fn(async () => saved), updateNetwork, networkTags: vi.fn(async () => ['piloto']),
-    validators: vi.fn(async () => ({ items: [] })), transformers: vi.fn(async () => ({ items: [] })),
+    validators: vi.fn(async () => ({ items: [] })), transformers: vi.fn(async (page: number) => ({
+      items: formats.transformerId === 201 ? Array.from({ length: page === 0 ? 200 : 1 }, (_, index) => {
+        const id = page * 200 + index + 1
+        return { id, name: 'Transformer ' + id }
+      }) : [], totalPages: formats.transformerId === 201 ? 2 : 1,
+    })),
     attributeProfiles: vi.fn(async () => profiles),
     resourceLinkDefaults: vi.fn(async () => [{ format: 'xoai', xpath: '//default', origin: 'platform' }, { format: 'xoai_openaire', xpath: '//openaire', origin: 'platform' }]),
     sampleHarvests: vi.fn(async () => []),
@@ -175,4 +180,10 @@ it('edits each storage format in Main without selecting an attribute profile', a
   await waitFor(() => expect(updateNetwork).toHaveBeenCalledWith(1, expect.objectContaining({
     metadataStoreSchema: 'xoai_openaire', resourceLinkXpaths: { xoai_openaire: '//new' }, attributes: {},
   })))
+})
+
+it('displays the assigned transformer from the second page', async () => {
+  await openEditor([], { transformerId: 201 })
+  fireEvent.click(screen.getByRole('tab', { name: 'networks.processing' }))
+  expect(await screen.findByText('Transformer 201')).toBeVisible()
 })

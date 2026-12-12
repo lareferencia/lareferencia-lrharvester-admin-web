@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { ApiClient } from '../../api/client'
 import { queryKeys } from '../../api/query-keys'
+import { listProfiles } from '../../api/list-profiles'
 import type { NamedConfiguration, Rule, RuleCapabilities } from '../../api/types'
 
 type Props = {
@@ -20,25 +21,12 @@ type Props = {
   onClose: () => void
 }
 
-async function listProfiles(client: ApiClient, kind: Props['kind']) {
-  const profiles: NamedConfiguration[] = []
-  let page = 0
-  let totalPages: number
-  do {
-    const result = kind === 'validator' ? await client.validators(page) : await client.transformers(page)
-    profiles.push(...result.items.map(({ id, name, description }) => ({ id, name, description })))
-    totalPages = result.totalPages
-    page++
-  } while (page < totalPages)
-  return profiles
-}
-
 export function CopyRuleDialog({ client, kind, sourceId, drafts, capabilitiesFor, savedRules, onClose }: Props) {
   const { t } = useTranslation()
   const cache = useQueryClient()
   const [destination, setDestination] = useState<NamedConfiguration | null>(null)
   const profiles = useQuery({
-    queryKey: [...(kind === 'validator' ? queryKeys.validators : queryKeys.transformers), 'copy-destinations'],
+    queryKey: [...(kind === 'validator' ? queryKeys.validators : queryKeys.transformers), 'options'],
     queryFn: () => listProfiles(client, kind),
   })
   const copy = useMutation({

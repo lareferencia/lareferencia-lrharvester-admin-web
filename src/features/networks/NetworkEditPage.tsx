@@ -17,6 +17,7 @@ import type { ApiClient } from '../../api/client'
 import type { ApiError } from '../../api/problem-detail'
 import type { ApplicationAction, AttributeProfile, Capabilities, MetadataCleanupPreview, NetworkActionConfiguration, NetworkRequest } from '../../api/types'
 import { queryKeys } from '../../api/query-keys'
+import { listProfiles } from '../../api/list-profiles'
 import { useTranslation } from 'react-i18next'
 
 const createNetworkFormSchema = () => z.object({
@@ -54,8 +55,8 @@ export function NetworkEditPage({ client }: { client: ApiClient }) {
   const [properties, setProperties] = useState<Record<string, boolean>>({})
   const [saveSuccess, setSaveSuccess] = useState(false)
   const network = useQuery({ queryKey: queryKeys.network(id), queryFn: () => client.network(id), enabled: Number.isSafeInteger(id) })
-  const validators = useQuery({ queryKey: queryKeys.validators, queryFn: () => client.validators() })
-  const transformers = useQuery({ queryKey: queryKeys.transformers, queryFn: () => client.transformers() })
+  const validators = useQuery({ queryKey: [...queryKeys.validators, 'options'], queryFn: () => listProfiles(client, 'validator') })
+  const transformers = useQuery({ queryKey: [...queryKeys.transformers, 'options'], queryFn: () => listProfiles(client, 'transformer') })
   const profiles = useQuery({ queryKey: queryKeys.attributeProfiles, queryFn: () => client.attributeProfiles() })
   const capabilities = useQuery({ queryKey: queryKeys.capabilities, queryFn: () => client.capabilities() })
   const applicationActions = useQuery({ queryKey: queryKeys.applicationActions, queryFn: () => client.applicationActions() })
@@ -118,7 +119,7 @@ export function NetworkEditPage({ client }: { client: ApiClient }) {
             <ResourceLinkFields client={client} networkId={id} format={form.watch('metadataStoreSchema')}
               overrides={field.value} onChange={field.onChange} />} />
         </GeneralFields><Controller control={form.control} name="tags" render={({ field }) => <NetworkTagsField client={client} value={field.value} onChange={field.onChange} />} /></Stack>}
-        {tab === 'processing' && <ProcessingFields form={form} validators={validators.data!.items} transformers={transformers.data!.items} />}
+        {tab === 'processing' && <ProcessingFields form={form} validators={validators.data!} transformers={transformers.data!} />}
         {tab === 'profile' && <ProfileFields profile={profile} profiles={profiles.data!} attributes={attributes} setAttributes={setAttributes} />}
         {tab === 'actions' && <NetworkActionsEditor client={client} networkId={id} actions={networkActions.data || []} catalog={applicationActions.data || []} loading={networkActions.isLoading} disabled={active} />}
       </Box>

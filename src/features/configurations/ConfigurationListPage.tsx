@@ -5,7 +5,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import DownloadIcon from '@mui/icons-material/Download'
 import EditIcon from '@mui/icons-material/Edit'
-import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Pagination, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ChangeEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -25,11 +25,15 @@ export function ConfigurationListPage({ client, kind }: { client: ApiClient; kin
   const canManage = auth.user?.roles.includes('ADMIN') ?? false
   const [candidate, setCandidate] = useState<NamedConfiguration | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
-  const list = useQuery({ queryKey: kind === 'validator' ? queryKeys.validators : queryKeys.transformers, queryFn: () => kind === 'validator' ? client.validators() : client.transformers() })
+  const [page, setPage] = useState(0)
+  const list = useQuery({
+    queryKey: [...(kind === 'validator' ? queryKeys.validators : queryKeys.transformers), page],
+    queryFn: () => kind === 'validator' ? client.validators(page) : client.transformers(page),
+  })
   const usage = useQuery({ queryKey: ['usage', kind, candidate?.id], queryFn: () => kind === 'validator' ? client.validatorUsage(candidate!.id) : client.transformerUsage(candidate!.id), enabled: Boolean(candidate) })
   const invalidate = () => cache.invalidateQueries({ queryKey: kind === 'validator' ? queryKeys.validators : queryKeys.transformers })
   const clone = useMutation({ mutationFn: (id: number) => kind === 'validator' ? client.cloneValidator(id) : client.cloneTransformer(id), onSuccess: saved => { invalidate(); navigate(`/${kind}s/${saved.id}`) } })
-  const remove = useMutation({ mutationFn: (id: number) => kind === 'validator' ? client.deleteValidator(id) : client.deleteTransformer(id), onSuccess: () => { invalidate(); setCandidate(null) } })
+  const remove = useMutation({ mutationFn: (id: number) => kind === 'validator' ? client.deleteValidator(id) : client.deleteTransformer(id), onSuccess: () => { invalidate(); setCandidate(null); if (list.data?.items.length === 1) setPage(Math.max(0, page - 1)) } })
   const importConfiguration = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; event.target.value = ''; if (!file) return
     try { const value = JSON.parse(await file.text()) as ConfigurationExport & { rules?: unknown[] }; const legacy = !value.format && Array.isArray(value.rules) && value.rules.every(rule => Boolean(rule && typeof rule === 'object' && 'jsonserialization' in rule)); if (!legacy && value.format !== 'lareferencia-harvester-configuration') throw new Error(uiText('exportFormatError')); if (!legacy && value.kind !== kind) throw new Error(uiText('configurationTypeError'))
@@ -47,6 +51,7 @@ export function ConfigurationListPage({ client, kind }: { client: ApiClient; kin
       {list.data?.items.map(item => <TableRow key={item.id} hover><TableCell><Typography fontWeight={700}>{item.name}</Typography></TableCell><TableCell>{item.description || '—'}</TableCell>{canManage && <TableCell align="right"><Button size="small" component={Link} to={`/${kind}s/${item.id}`} startIcon={<EditIcon />} aria-label={uiText('edit')}>{uiText('edit')}</Button><Button size="small" onClick={() => void exportConfiguration(item.id)} startIcon={<DownloadIcon />}>{t('configuration.export')}</Button><Button size="small" onClick={() => clone.mutate(item.id)} startIcon={<ContentCopyIcon />}>{t('configuration.clone')}</Button><Button size="small" color="error" onClick={() => setCandidate(item)} startIcon={<DeleteIcon />}>{t('common.delete')}</Button></TableCell>}</TableRow>)}
       {!list.data?.items.length && <TableRow><TableCell colSpan={4}>{t('configuration.noItems')}</TableCell></TableRow>}
     </TableBody></Table></Paper>}
+    {list.data && list.data.totalPages > 1 && <Pagination page={page + 1} count={list.data.totalPages} onChange={(_, value) => setPage(value - 1)} />}
     <DeleteDialog candidate={candidate} usage={usage.data} loading={usage.isLoading} error={usage.error as ApiError | null} pending={remove.isPending} onCancel={() => setCandidate(null)} onDelete={() => candidate && remove.mutate(candidate.id)} />
   </Stack>
 }

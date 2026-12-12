@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { ApiClient } from '../../api/client'
 import { queryKeys } from '../../api/query-keys'
+import { listProfiles } from '../../api/list-profiles'
 import { uiText } from '../../i18n'
 
 type Props = {
@@ -18,14 +19,7 @@ export function useDarkTransformers(client: ApiClient, enabled = true) {
   return useQuery({
     queryKey: [...queryKeys.transformers, 'options'],
     enabled,
-    queryFn: async () => {
-      const first = await client.transformers(0)
-      const items = [...first.items]
-      for (let page = 1; page < first.totalPages; page++) {
-        items.push(...(await client.transformers(page)).items)
-      }
-      return items.map(({ id, name }) => ({ id, name }))
-    },
+    queryFn: () => listProfiles(client, 'transformer'),
   })
 }
 
