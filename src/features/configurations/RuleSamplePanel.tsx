@@ -8,13 +8,13 @@ import type { Rule, RuleCapabilities, SampleVersion } from '../../api/types'
 import { RulePreview } from './RulePreview'
 import { xpathDraftIssue } from './editor-rules'
 
-type Props = { client: ApiClient; kind: 'validator' | 'transformer'; rule: Rule; capabilities?: RuleCapabilities }
+type Props = { client: ApiClient; kind: 'validator' | 'transformer'; rule: Rule; profileName?: string; capabilities?: RuleCapabilities }
 const prefix = 'configurationEditor.sample.'
 
 type LoadedSample = { snapshot: number; identifier: string; version: SampleVersion; hash: string; xml: string }
 type PickerProps = Pick<Props, 'client' | 'kind'> & { onLoad: (sample: LoadedSample) => void }
 
-export function RuleSamplePanel({ client, kind, capabilities, rule }: Props) {
+export function RuleSamplePanel({ client, kind, capabilities, rule, profileName }: Props) {
   const { t } = useTranslation()
   const [sample, setSample] = useState<LoadedSample>()
   const [network, setNetwork] = useState<number>()
@@ -49,7 +49,7 @@ export function RuleSamplePanel({ client, kind, capabilities, rule }: Props) {
       <RulePreview client={client} kind={kind} capabilities={capabilities} snapshot={sample.snapshot} xml={sample.xml}
         draftError={issue ? t('configurationEditor.xpath.form.' + issue) : undefined}
         request={{ identifier: sample.identifier, version: sample.version, hash: sample.hash, typeId: rule.typeId,
-          configuration: rule.configuration, mandatory: rule.mandatory, quantifier: rule.quantifier }} />
+          profileName, ruleName: rule.name, configuration: rule.configuration, mandatory: rule.mandatory, quantifier: rule.quantifier }} />
     </>}
   </Stack>
 }

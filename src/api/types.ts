@@ -51,7 +51,7 @@ export type NamedConfiguration = { id: number; name: string; description: string
 export type ConfigurationExport = { format: string; version: number; kind: 'validator' | 'transformer'; exportedAt: string; configuration: Record<string, unknown> }
 export type SampleVersion = 'ORIGINAL' | 'PUBLISHED'
 export type RulePreviewRequest = Pick<Rule, 'typeId' | 'configuration' | 'mandatory' | 'quantifier'> & {
-  identifier: string; version: SampleVersion; hash: string
+  identifier: string; version: SampleVersion; hash: string; profileName?: string; ruleName?: string
 }
 export type ConditionPreviewRequest = Pick<RulePreviewRequest, 'identifier' | 'version' | 'hash'> & {
   applyWhen: string

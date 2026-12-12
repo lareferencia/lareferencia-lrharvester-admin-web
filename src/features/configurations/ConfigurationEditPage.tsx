@@ -160,7 +160,7 @@ function ProfileEditor({ client, kind, rawId }: EditorProps & { rawId?: string }
       onClose={() => setSelectedRule(null)}
       onSave={isNew ? undefined : () => saveRule.mutate({ index: selectedRule, rule: activeRule })}
       saveDisabled={busy || !activeRule.typeId || !activeRule.name.trim() || Boolean(xpathDraftIssue(activeRule, capabilitiesFor(activeRule)))}
-      sample={<RuleSamplePanel client={client} kind={kind} rule={activeRule} capabilities={capabilitiesFor(activeRule)} />}>
+      sample={<RuleSamplePanel profileName={name} client={client} kind={kind} rule={activeRule} capabilities={capabilitiesFor(activeRule)} />}>
       <RuleEditor client={client} rule={activeRule} index={selectedRule} kind={kind} types={types.data!}
         error={saveRule.isError && saveRule.variables?.index === selectedRule ? ruleConfigurationError(t, saveRule.error) ?? saveRule.error.message : ruleErrors[selectedRule]}
         onChange={updateRule} onDelete={() => requestRemoveRule(selectedRule)} onCopy={() => setCopyDrafts([activeRule])} saving={busy} />

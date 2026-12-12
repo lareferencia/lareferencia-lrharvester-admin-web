@@ -30,6 +30,7 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
     <Routes><Route path="/:id" element={<ConfigurationEditPage kind={kind} client={client} />} /></Routes>
   </MemoryRouter></QueryClientProvider>)
 
+  fireEvent.change(await screen.findByRole('textbox', { name: i18n.t('configurationEditor.name') }), { target: { value: 'National' } })
   fireEvent.click(await screen.findByRole('button', { name: i18n.t('configurationEditor.addRule') }))
   fireEvent.click(await screen.findByRole('button', { name: 'Test type' }))
   fireEvent.click(screen.getByRole('button', { name: 'Usar esta regla' }))
@@ -61,7 +62,7 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
   fireEvent.click(screen.getByRole('button', { name: action }))
   expect(await screen.findByText(kind === 'validator' ? 'El registro no cumple la regla' : 'La regla modificó el XML.')).toBeTruthy()
   expect(previewRule).toHaveBeenCalledWith(2, expect.objectContaining({ typeId: 'type',
-    identifier: 'oai:test:first', version: initial, hash: initial, configuration: { value: 'edited' } }))
+    profileName: 'National', ruleName: '', identifier: 'oai:test:first', version: initial, hash: initial, configuration: { value: 'edited' } }))
   if (kind === 'transformer') {
     const output = screen.getByRole('button', { name: 'XML transformado' })
     expect(output).toHaveAttribute('aria-expanded', 'false')
