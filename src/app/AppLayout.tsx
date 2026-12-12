@@ -12,6 +12,7 @@ import { Avatar, Box, Button, Container, Divider, Drawer, List, ListItemButton, 
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { version } from '../../package.json'
 import { useAuth } from '../auth/AuthProvider'
 import { languages } from '../i18n'
 
@@ -41,6 +42,12 @@ export function AppLayout() {
           </Select>
         </Stack>
         <Tooltip title={expanded ? '' : t('nav.logout')} placement="right"><Button color="inherit" fullWidth sx={{ justifyContent: expanded ? 'flex-start' : 'center', minWidth: 0, px: expanded ? 2 : 0, mt: 1.5, color: 'rgba(255,255,255,.72)' }} onClick={() => { void logout() }} startIcon={<LogoutIcon sx={{ mr: expanded ? 0 : '-4px' }} />}>{expanded && t('nav.logout')}</Button></Tooltip>
+        {/* Keep the build visible in the narrow rail without moving the account controls. */}
+        <Typography component="small" variant="caption" title={version}
+          sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', mt: 1.5, mx: -1, minHeight: 28,
+            fontSize: expanded ? 12 : 10, lineHeight: 1.35, opacity: 0.72, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
+          {expanded ? version : version.replace(/-SNAPSHOT$/, '\nSNAPSHOT')}
+        </Typography>
       </Box>
     </Drawer>
     <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}><Container maxWidth="xl" sx={{ py: { xs: 3, md: 4 }, px: { xs: 2.5, md: 4 } }}><Outlet /></Container></Box>
