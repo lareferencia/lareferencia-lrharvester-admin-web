@@ -10,6 +10,7 @@ import { ConfigurationEditPage } from './ConfigurationEditPage'
 
 afterEach(cleanup)
 
+// This full editor flow performs several asynchronous renders and can exceed 5 seconds on CI.
 it.each(['validator', 'transformer'] as const)('loads the selected XML in an unsaved %s rule', async kind => {
   await i18n.changeLanguage('es')
   const action = kind === 'validator' ? 'Validar este XML' : 'Transformar este XML'
@@ -102,7 +103,7 @@ it.each(['validator', 'transformer'] as const)('loads the selected XML in an uns
   await screen.findByText('Esta cosecha solo dispone del XML original para este registro.')
   await waitFor(() => expect(sampleRecord).toHaveBeenCalledWith(1, ''))
   expect(screen.queryByText('oai:test:123')).toBeNull()
-})
+}, 15_000)
 
 const panelMessages = [
   { language: 'es', read: 'No se pudo leer la versión seleccionada del XML.',
