@@ -1,5 +1,5 @@
 import { asApiError } from './problem-detail'
-import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
+import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConditionPreviewRequest, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkEvaluation, DarkEvaluationSource, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RulePreviewRequest, RulePreviewResult, SampleVersion, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
 
 export class SecureCookieHttpError extends Error {}
 
@@ -118,14 +118,53 @@ export class ApiClient {
   updateNetwork(id: number, request: NetworkRequest) {
     return this.request<Network>(`/networks/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) })
   }
-  validators() { return this.request<PageResponse<NamedConfiguration>>('/validators?page=0&size=200') }
-  transformers() { return this.request<PageResponse<NamedConfiguration>>('/transformers?page=0&size=200') }
+  validators(page = 0) { return this.request<PageResponse<NamedConfiguration>>(`/validators?page=${page}&size=200`) }
+  transformers(page = 0) { return this.request<PageResponse<NamedConfiguration>>(`/transformers?page=${page}&size=200`) }
   validator(id: number) { return this.request<ValidatorConfiguration>(`/validators/${id}`) }
   transformer(id: number) { return this.request<TransformerConfiguration>(`/transformers/${id}`) }
   exportValidator(id: number) { return this.request<ConfigurationExport>(`/validators/${id}/export`) }
   exportTransformer(id: number) { return this.request<ConfigurationExport>(`/transformers/${id}/export`) }
   importValidator(value: ConfigurationExport) { return this.request<ValidatorConfiguration>('/validators/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }) }
   importTransformer(value: ConfigurationExport) { return this.request<TransformerConfiguration>('/transformers/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }) }
+  enrichmentReferences() {
+    return this.request<{ id: number; acronym: string; files: string[] }[]>('/enrichment-references')
+  }
+  enrichmentProperties(network: number, filename: string) {
+    return this.request<{ producer: string; target: string; property: string; example: string }[]>(
+      `/enrichment-references/${network}/properties?${new URLSearchParams({ filename })}`)
+  }
+  resourceLinkDefaults() {
+    return this.request<{ format: string; xpath: string; origin: 'installation' | 'platform' }[]>('/resource-link-settings')
+  }
+  previewResourceLinks(draft: { networkId: number; snapshotId: number; identifier: string; format: string; xpath: string }) {
+    return this.request<string[]>('/resource-link-settings/preview', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+    })
+  }
+  sampleNetworks() { return this.request<Pick<NetworkSummary, 'id' | 'name' | 'acronym'>[]>('/rule-samples/networks') }
+  sampleHarvests(networkId: number) { return this.request<{ id: number; date: string | null }[]>(`/rule-samples/networks/${networkId}/snapshots`) }
+  sampleRecord(snapshotId: number, identifier: string, version?: SampleVersion) {
+    const params = new URLSearchParams()
+    if (identifier) params.set('identifier', identifier)
+    if (version) params.set('version', version)
+    return this.request<{ identifier: string; publishedAvailable: boolean; identical: boolean; hash: string | null; xml?: string | null }>(
+      `/rule-samples/snapshots/${snapshotId}/record?${params}`)
+  }
+  previewRule(snapshotId: number, draft: RulePreviewRequest) {
+    return this.request<RulePreviewResult>(`/rule-samples/snapshots/${snapshotId}/preview`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+    })
+  }
+  previewSelection(snapshotId: number, draft: Pick<RulePreviewRequest, 'identifier' | 'version' | 'hash'> & { expression: string; namespaces?: unknown; elementSelector?: boolean }) {
+    return this.request<{ count: number; sample: string[] }>(`/rule-samples/snapshots/${snapshotId}/preview-selection`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+    })
+  }
+  previewCondition(snapshotId: number, draft: ConditionPreviewRequest) {
+    return this.request<{ applies: boolean }>(`/rule-samples/snapshots/${snapshotId}/preview-condition`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+    })
+  }
   ruleTypes(kind: 'validator' | 'transformer', locale = 'es') { return this.request<RuleType[]>(`/rule-types?kind=${kind}&locale=${encodeURIComponent(locale)}`) }
   validatorUsage(id: number) { return this.request<Usage>(`/validators/${id}/usage`) }
   transformerUsage(id: number) { return this.request<Usage>(`/transformers/${id}/usage`) }
@@ -141,6 +180,20 @@ export class ApiClient {
     return rule.id
       ? this.request<Rule>(`${base}/${rule.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       : this.request<Rule>(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+  }
+  copyConfigurationRules(kind: 'validator' | 'transformer', destinationId: number, drafts: Rule[]) {
+    // Whitelist editable fields. Identity and execution order belong to the destination.
+    const rules = drafts.map(({ typeId, name, description, configuration, mandatory, quantifier }) => ({
+      typeId, name, description, configuration, ...(kind === 'validator' && { mandatory, quantifier }),
+    }))
+    return this.request<Rule[]>(`/${kind}s/${destinationId}/rules/copies`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rules }),
+    })
+  }
+  deleteConfigurationRules(kind: 'validator' | 'transformer', profileId: number, ruleIds: number[]) {
+    return this.request<void>(`/${kind}s/${profileId}/rules/delete`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ruleIds }),
+    })
   }
   deleteConfigurationRule(kind: 'validator' | 'transformer', configurationId: number, ruleId: number) { return this.request<void>(`/${kind}s/${configurationId}/rules/${ruleId}`, { method: 'DELETE' }) }
   reorderConfigurationRules(kind: 'validator' | 'transformer', configurationId: number, ruleIds: number[]) { return this.request<Rule[]>(`/${kind}s/${configurationId}/rules/order`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ruleIds }) }) }
@@ -170,6 +223,17 @@ export class ApiClient {
   diagnosticSummary(snapshotId: number, filters: DiagnosticQuery['filters']) { return this.request<DiagnosticSummary>(`/snapshots/${snapshotId}/diagnostics/summary/query`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filters }) }) }
   diagnosticRecords(snapshotId: number, query: DiagnosticQuery) { return this.request<PageResponse<DiagnosticRecord>>(`/snapshots/${snapshotId}/diagnostics/records/query`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(query) }) }
   diagnosticOccurrences(snapshotId: number, ruleId: number, filters: DiagnosticQuery['filters']) { return this.request<RuleOccurrences>(`/snapshots/${snapshotId}/diagnostics/rules/${ruleId}/occurrences/query`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filters }) }) }
+  async diagnosticResourceLinks(acronym: string, snapshotId: number, identifier: string, signal: AbortSignal) {
+    const query = new URLSearchParams({ identifier })
+    const links = await this.request<unknown>(
+      `/dashboard/validation/source/${encodeURIComponent(acronym)}/${snapshotId}/resource-links?${query}`, { signal },
+    )
+    if (!Array.isArray(links) || !links.every((url): url is string =>
+      typeof url === 'string' && /^https?:\/\//i.test(url) && URL.canParse(url))) {
+      throw new Error('Invalid resource links')
+    }
+    return links
+  }
   diagnosticMetadata(snapshotId: number, identifier: string) { return this.requestText(`/snapshots/${snapshotId}/diagnostics/records/metadata?identifier=${encodeURIComponent(identifier)}`) }
   snapshotLogs(snapshotId: number) { return this.request<PageResponse<SnapshotLogEntry>>(`/snapshots/${snapshotId}/logs?page=0&size=100`) }
   runtimeExecutions() { return this.request<TaskExecution[]>('/runtime/executions') }
@@ -181,6 +245,16 @@ export class ApiClient {
   darkSummary(arkNaan?: string) { return this.request<DarkSummary>(`/dark/summary${arkNaan ? `?arkNaan=${encodeURIComponent(arkNaan)}` : ''}`) }
   darkRecords(params: URLSearchParams) { return this.request<PageResponse<DarkRecord>>(`/dark/records?${params}`) }
   darkNetworkSummary(id: number) { return this.request<DarkSummary>(`/dark/networks/${id}/summary`) }
+  darkEvaluationSource(networkId: number) {
+    return this.request<DarkEvaluationSource>(`/dark/networks/${networkId}/evaluation-source`)
+  }
+  startDarkEvaluation(networkId: number, snapshotId: number, transformerId: number | null) {
+    return this.request<DarkEvaluation>(`/dark/networks/${networkId}/evaluations`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ snapshotId, transformerId }),
+    })
+  }
+  darkEvaluation(id: string) { return this.request<DarkEvaluation>(`/dark/evaluations/${encodeURIComponent(id)}`) }
   darkPreview(arkNaan: string, oaiIds: string[]) { return this.request<DarkPreviewResponse>(`/dark/naans/${encodeURIComponent(arkNaan)}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oaiIds }) }) }
   darkStage(arkNaan: string, oaiIds: string[]) { return this.request<DarkManualCommand>(`/dark/naans/${encodeURIComponent(arkNaan)}/stage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oaiIds }) }) }
   darkReconcile(arkNaan: string, oaiIds: string[]) { return this.request<DarkManualCommand>(`/dark/naans/${encodeURIComponent(arkNaan)}/reconcile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oaiIds }) }) }

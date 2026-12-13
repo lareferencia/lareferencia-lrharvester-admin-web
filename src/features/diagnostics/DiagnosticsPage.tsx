@@ -1,3 +1,5 @@
+import { ResourceLinkAction } from './ResourceLinkAction'
+import { XmlCode } from './XmlCode'
 import i18n, { uiText, uiLocale } from '../../i18n'
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
@@ -7,7 +9,7 @@ import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, IconButton, InputLabel, LinearProgress, MenuItem, Pagination, Paper, Select, Stack, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Tooltip, Typography } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import type { ApiClient } from '../../api/client'
@@ -84,6 +86,9 @@ function DiagnosticReport({ client, snapshot, acronym, name }: { client: ApiClie
     else next.set(key, value)
     setParams(next)
   }
+  const renderResourceLink = (record: DiagnosticRecord) => acronym && (
+    <ResourceLinkAction client={client} acronym={acronym} snapshotId={snapshotId} identifier={record.identifier} />
+  )
   const selectSnapshot = (id: number) => {
     const next = new URLSearchParams(params)
     next.set('snapshot', String(id))
@@ -113,10 +118,10 @@ function DiagnosticReport({ client, snapshot, acronym, name }: { client: ApiClie
     <Box sx={{ order: 5 }}>
       {records.isError
         ? <Alert severity="error" action={<Button onClick={() => void records.refetch()}>{uiText('retryRead')}</Button>}>{uiText('recordsReadError')}</Alert>
-        : <Records records={records.data?.items || []} loading={records.isLoading} onSelect={setSelectedRecord} />}
+        : <Records renderResourceLink={renderResourceLink} records={records.data?.items || []} loading={records.isLoading} onSelect={setSelectedRecord} />}
     </Box>
     {records.data && <Pagination sx={{ order: 8, alignSelf: 'center' }} page={page + 1} count={Math.max(records.data.totalPages, 1)} onChange={(_, value) => updatePage(value - 1)} />}
-    <RecordDialog key={selectedRecord?.id} client={client} record={selectedRecord} onClose={() => setSelectedRecord(null)} rules={summary.data?.rules || []} />
+    <RecordDialog key={selectedRecord?.id} client={client} renderResourceLink={renderResourceLink} record={selectedRecord} onClose={() => setSelectedRecord(null)} rules={summary.data?.rules || []} />
     <OccurrencesDialog client={client} snapshotId={snapshotId} rule={selectedRule} filters={filters} onClose={() => setSelectedRule(null)} />
   </Stack>
 }
@@ -146,25 +151,75 @@ function Rules({ rules, total, onSelect }: { rules: DiagnosticRule[]; total: num
   return <Paper variant="outlined" sx={{ overflow: 'hidden' }}><Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}><Typography fontWeight={750}>{uiText('ruleCompliance')}</Typography><FormControl size="small" sx={{ minWidth: 210 }}><InputLabel id="diagnostic-sortRules-label">{uiText('sortRules')}</InputLabel><Select labelId="diagnostic-sortRules-label" label={uiText('sortRules')} value={sort} onChange={event => setSort(event.target.value)}><MenuItem value="mandatory">{uiText('mandatoryFirst')}</MenuItem><MenuItem value="quantifier">{uiText('byQuantifier')}</MenuItem><MenuItem value="name">{uiText('byName')}</MenuItem></Select></FormControl></Box><Box sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{uiText('rule')}</TableCell><TableCell>{uiText('type')}</TableCell><TableCell align="right">{uiText('validRecords')}</TableCell><TableCell align="right">{uiText('failures')}</TableCell><TableCell align="right">{uiText('success')}</TableCell><TableCell align="right">{uiText('failure')}</TableCell><TableCell /></TableRow></TableHead><TableBody>{orderedRules.map(rule => { const valid = rule.validCount; const invalid = rule.invalidCount; return <TableRow key={rule.ruleId} hover><TableCell><Typography fontWeight={700}>{rule.name}</Typography><Typography variant="caption" color="text.secondary">{rule.description || uiText('noDescription')}</Typography></TableCell><TableCell>{rule.mandatory ? <Chip size="small" color="warning" label={uiText('mandatory')} /> : rule.mandatory === false ? uiText('optional') : uiText('unknownMandatory')}</TableCell><TableCell align="right">{valid ?? '—'}</TableCell><TableCell align="right"><Typography color={invalid !== null && invalid > 0 ? 'error.main' : 'text.primary'}>{invalid ?? '—'}</Typography></TableCell><TableCell align="right">{total && valid !== null ? `${(valid * 100 / total).toFixed(1)}%` : '—'}</TableCell><TableCell align="right">{total && invalid !== null ? `${(invalid * 100 / total).toFixed(1)}%` : '—'}</TableCell><TableCell align="right"><Button size="small" onClick={() => onSelect(rule)}>{uiText('occurrences')}</Button></TableCell></TableRow> })}</TableBody></Table></Box></Paper>
 }
 
-function Records({ records, loading, onSelect }: { records: DiagnosticRecord[]; loading: boolean; onSelect: (record: DiagnosticRecord) => void }) {
-  return <Paper variant="outlined" sx={{ overflow: 'hidden' }}><Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}><Typography fontWeight={750}>{uiText('records')}</Typography></Box>{loading ? <LinearProgress /> : <Box sx={{ overflowX: 'auto' }}><Table size="small"><TableHead><TableRow><TableCell>{uiText('identifier')}</TableCell><TableCell>{uiText('status')}</TableCell><TableCell>{uiText('transformation')}</TableCell><TableCell>{uiText('failedRules')}</TableCell><TableCell /></TableRow></TableHead><TableBody>{records.map(record => <TableRow key={record.id} hover><TableCell sx={{ maxWidth: 520, wordBreak: 'break-all' }}>{record.identifier}</TableCell><TableCell><Chip size="small" color={record.valid === null ? 'default' : record.valid ? 'success' : 'error'} label={record.valid === null ? uiText('unevaluated') : record.valid ? uiText('validated') : uiText('invalid')} /></TableCell><TableCell>{record.transformed ? <Chip size="small" color="warning" label={uiText('transformed')} /> : '—'}</TableCell><TableCell>{record.invalidRuleIds.length}</TableCell><TableCell align="right"><Button size="small" startIcon={<DescriptionOutlinedIcon />} onClick={() => onSelect(record)}>{uiText('detail')}</Button></TableCell></TableRow>)}{records.length === 0 && <TableRow><TableCell colSpan={5} align="center">{uiText('noFilteredRecords')}</TableCell></TableRow>}</TableBody></Table></Box>}</Paper>
+type ResourceLinkRenderer = (record: DiagnosticRecord) => ReactNode
+
+function Records({ records, loading, onSelect, renderResourceLink }: {
+  records: DiagnosticRecord[]
+  loading: boolean
+  onSelect: (record: DiagnosticRecord) => void
+  renderResourceLink: ResourceLinkRenderer
+}) {
+  const { t } = useTranslation()
+  return <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
+    <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
+      <Typography fontWeight={750}>{uiText('records')}</Typography>
+    </Box>
+    {loading ? <LinearProgress /> : <Box sx={{ overflowX: 'auto' }}>
+      <Table size="small">
+        <TableHead><TableRow>
+          <TableCell>{uiText('identifier')}</TableCell>
+          <TableCell>{uiText('status')}</TableCell>
+          <TableCell>{uiText('transformation')}</TableCell>
+          <TableCell>{uiText('failedRules')}</TableCell>
+          <TableCell>{t('nav.actions')}</TableCell>
+        </TableRow></TableHead>
+        <TableBody>{records.map(record => <TableRow key={record.id} hover>
+          <TableCell sx={{ maxWidth: 520, wordBreak: 'break-all' }}>{record.identifier}</TableCell>
+          <TableCell><Chip size="small" color={record.valid === null ? 'default' : record.valid ? 'success' : 'error'}
+            label={record.valid === null ? uiText('unevaluated') : record.valid ? uiText('validated') : uiText('invalid')} /></TableCell>
+          <TableCell>{record.transformed ? <Chip size="small" color="warning" label={uiText('transformed')} /> : '—'}</TableCell>
+          <TableCell>{record.invalidRuleIds.length}</TableCell>
+          <TableCell>
+            <Stack direction={{ xs: 'column', md: 'row' }} alignItems="flex-start" gap={1} sx={{ '& button': { whiteSpace: 'nowrap' } }}>
+              <Button size="small" variant="outlined" startIcon={<DescriptionOutlinedIcon />} onClick={() => onSelect(record)}>{uiText('detail')}</Button>
+              {renderResourceLink(record)}
+            </Stack>
+          </TableCell>
+        </TableRow>)}
+          {!records.length && <TableRow><TableCell colSpan={5} align="center">{uiText('noFilteredRecords')}</TableCell></TableRow>}
+        </TableBody>
+      </Table>
+    </Box>}
+  </Paper>
 }
 
-function RecordDialog({ client, record, rules, onClose }: { client: ApiClient; record: DiagnosticRecord | null; rules: DiagnosticRule[]; onClose: () => void }) {
+function RecordDialog({ client, record, rules, onClose, renderResourceLink }: { renderResourceLink: ResourceLinkRenderer; client: ApiClient; record: DiagnosticRecord | null; rules: DiagnosticRule[]; onClose: () => void }) {
   const [xmlSearch, setXmlSearch] = useState('')
   const [tab, setTab] = useState<'validation' | 'xml'>('validation')
   const xml = useQuery({ enabled: Boolean(record) && tab === 'xml', queryKey: ['diagnostic-metadata', record?.snapshotId, record?.identifier], queryFn: () => client.diagnosticMetadata(record!.snapshotId, record!.identifier) })
   const recordStatus = record?.valid === null ? uiText('unevaluated') : record?.valid ? uiText('validated') : uiText('invalid')
   const oaiUrl = record?.origin && record.metadataPrefix ? `${record.origin}${record.origin.includes('?') ? '&' : '?'}verb=GetRecord&metadataPrefix=${encodeURIComponent(record.metadataPrefix)}&identifier=${encodeURIComponent(record.identifier)}` : null
-  return <Dialog open={Boolean(record)} onClose={onClose} fullWidth maxWidth="lg" PaperProps={{ sx: { borderRadius: 3 } }}><DialogTitle sx={{ pb: 1 }}>{uiText('validationDetails')}</DialogTitle><DialogContent dividers>{record && <Stack spacing={2.25}><Paper variant="outlined" sx={{ p: 2, bgcolor: 'primary.50', borderColor: 'primary.100' }}><Stack spacing={1.5}><Box><Typography variant="overline" color="text.secondary" fontWeight={800}>{uiText('oaiIdentifier')}</Typography><Typography sx={{ wordBreak: 'break-all' }} fontWeight={700}>{record.identifier}</Typography></Box><Stack direction="row" spacing={1} useFlexGap flexWrap="wrap"><Chip color={record.valid === null ? 'default' : record.valid ? 'success' : 'error'} label={recordStatus} />{record.transformed && <Chip color="warning" label={uiText('transformed')} />}{record.setSpec && <Chip variant="outlined" label={`Set: ${record.setSpec}`} />}{record.metadataPrefix && <Chip variant="outlined" label={record.metadataPrefix} />}</Stack><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '120px minmax(0, 1fr) auto' }, gap: 1, alignItems: 'center', pt: .5 }}><Typography variant="caption" color="text.secondary">{uiText('internalId')}</Typography><Typography variant="body2" sx={{ fontFamily: 'monospace' }}>{record.id}</Typography>{oaiUrl && <Button component="a" href={oaiUrl} target="_blank" rel="noreferrer" size="small" variant="contained" startIcon={<OpenInNewOutlinedIcon />}>{uiText('openOai')}</Button>}{record.origin && <><Typography variant="caption" color="text.secondary">{uiText('origin')}</Typography><Typography variant="body2" sx={{ wordBreak: 'break-all', gridColumn: { sm: 'span 2' } }}>{record.origin}</Typography></>}</Box></Stack></Paper><Tabs value={tab} onChange={(_, value: 'validation' | 'xml') => setTab(value)} sx={{ borderBottom: 1, borderColor: 'divider' }}><Tab value="validation" label={uiText('validationCount', { count: record.validRuleIds.length + record.invalidRuleIds.length })} /><Tab value="xml" label={uiText('transformedXml')} /></Tabs>{tab === 'validation' && <ValidationDetails record={record} rules={rules} />}{tab === 'xml' && <Stack spacing={1.25}>{xml.isLoading ? <CircularProgress size={22} /> : xml.isError ? <Alert severity="warning">{uiText('xmlUnavailable')}</Alert> : <><TextField size="small" label={uiText('searchXml')} value={xmlSearch} onChange={event => setXmlSearch(event.target.value)} /><XmlCode xml={xml.data || ''} search={xmlSearch} /></>}</Stack>}</Stack>}</DialogContent><DialogActions sx={{ px: 3, py: 1.5 }}>{tab === 'xml' && xml.data && <><Tooltip title={uiText('copyXml')}><IconButton onClick={() => void navigator.clipboard.writeText(xml.data)}><ContentCopyOutlinedIcon /></IconButton></Tooltip><Button startIcon={<DownloadOutlinedIcon />} onClick={() => { const blob = new Blob([xml.data!], { type: 'application/xml' }); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${record?.identifier || 'metadata'}.xml`; anchor.click(); URL.revokeObjectURL(url) }}>{uiText('downloadXml')}</Button></>}<Button onClick={onClose}>{uiText('close')}</Button></DialogActions></Dialog>
+  return <Dialog open={Boolean(record)} onClose={onClose} fullWidth maxWidth="lg" PaperProps={{ sx: { borderRadius: 3 } }}><DialogTitle sx={{ pb: 1 }}>{uiText('validationDetails')}</DialogTitle><DialogContent dividers>{record && <Stack spacing={2.25}><Paper variant="outlined" sx={{ p: 2, bgcolor: 'primary.50', borderColor: 'primary.100' }}><Stack spacing={1.5}><Box><Typography variant="overline" color="text.secondary" fontWeight={800}>{uiText('oaiIdentifier')}</Typography><Typography sx={{ wordBreak: 'break-all' }} fontWeight={700}>{record.identifier}</Typography></Box><Stack direction="row" spacing={1} useFlexGap flexWrap="wrap"><Chip color={record.valid === null ? 'default' : record.valid ? 'success' : 'error'} label={recordStatus} />{record.transformed && <Chip color="warning" label={uiText('transformed')} />}{record.setSpec && <Chip variant="outlined" label={`Set: ${record.setSpec}`} />}{record.metadataPrefix && <Chip variant="outlined" label={record.metadataPrefix} />}</Stack><Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '120px minmax(0, 1fr) auto' }, gap: 1, alignItems: 'center', pt: .5 }}><Typography variant="caption" color="text.secondary">{uiText('internalId')}</Typography><Typography variant="body2" sx={{ fontFamily: 'monospace' }}>{record.id}</Typography>{oaiUrl && <Button component="a" href={oaiUrl} target="_blank" rel="noreferrer" size="small" variant="contained" startIcon={<OpenInNewOutlinedIcon />}>{uiText('openOai')}</Button>}{record.origin && <><Typography variant="caption" color="text.secondary">{uiText('origin')}</Typography><Typography variant="body2" sx={{ wordBreak: 'break-all', gridColumn: { sm: 'span 2' } }}>{record.origin}</Typography></>}</Box>{renderResourceLink(record)}</Stack></Paper><Tabs value={tab} onChange={(_, value: 'validation' | 'xml') => setTab(value)} sx={{ borderBottom: 1, borderColor: 'divider' }}><Tab value="validation" label={uiText('validationCount', { count: record.validRuleIds.length + record.invalidRuleIds.length + (record.notApplicableRuleIds?.length ?? 0) })} /><Tab value="xml" label={uiText('transformedXml')} /></Tabs>{tab === 'validation' && <ValidationDetails record={record} rules={rules} />}{tab === 'xml' && <Stack spacing={1.25}>{xml.isLoading ? <CircularProgress size={22} /> : xml.isError ? <Alert severity="warning">{uiText('xmlUnavailable')}</Alert> : <><TextField size="small" label={uiText('searchXml')} value={xmlSearch} onChange={event => setXmlSearch(event.target.value)} /><XmlCode xml={xml.data || ''} search={xmlSearch} /></>}</Stack>}</Stack>}</DialogContent><DialogActions sx={{ px: 3, py: 1.5 }}>{tab === 'xml' && xml.data && <><Tooltip title={uiText('copyXml')}><IconButton onClick={() => void navigator.clipboard.writeText(xml.data)}><ContentCopyOutlinedIcon /></IconButton></Tooltip><Button startIcon={<DownloadOutlinedIcon />} onClick={() => { const blob = new Blob([xml.data!], { type: 'application/xml' }); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${record?.identifier || 'metadata'}.xml`; anchor.click(); URL.revokeObjectURL(url) }}>{uiText('downloadXml')}</Button></>}<Button onClick={onClose}>{uiText('close')}</Button></DialogActions></Dialog>
 }
 
 function ValidationDetails({ record, rules }: { record: DiagnosticRecord; rules: DiagnosticRule[] }) {
   const { t } = useTranslation()
   const byId = new Map(rules.map(rule => [String(rule.ruleId), rule]))
   const renderRule = (id: string, valid: boolean) => { const rule = byId.get(id); const validOccurrences = record.validOccurrencesByRuleId[id] || []; const invalidOccurrences = record.invalidOccurrencesByRuleId[id] || []; const accent = valid ? 'success.main' : rule?.mandatory ? 'error.main' : 'warning.main'; return <Paper key={`${valid ? 'valid' : 'invalid'}-${id}`} variant="outlined" sx={{ p: 1.75, borderLeft: 4, borderLeftColor: accent, bgcolor: valid ? 'success.50' : rule?.mandatory ? 'error.50' : 'warning.50' }}><Stack spacing={1}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}><Box><Typography fontWeight={750}>{rule?.name || uiText('ruleNumber', { id })}</Typography>{rule?.description && <Typography variant="body2" color="text.secondary">{rule.description}</Typography>}</Box><Chip size="small" color={valid ? 'success' : rule?.mandatory ? 'error' : 'warning'} label={valid ? uiText('approved') : rule?.mandatory ? uiText('mandatoryFailed') : rule?.mandatory === false ? uiText('optionalFailed') : uiText('failedRule')} /></Stack><Stack direction="row" spacing={.75} useFlexGap flexWrap="wrap"><Chip size="small" variant="outlined" label={rule?.mandatory ? uiText('mandatory') : rule?.mandatory === false ? uiText('optional') : uiText('unknownMandatory')} /><Chip size="small" variant="outlined" label={uiText('quantifierValue', { value: rule?.quantifier ? t(`configurationEditor.quantifiers.${rule.quantifier}`, { defaultValue: rule.quantifier }) : '—' })} /></Stack>{!validOccurrences.length && !invalidOccurrences.length && <Typography variant="body2">{emptyValuesMessage(rule)}</Typography>}{validOccurrences.length > 0 && <OccurrenceValues title={uiText('validOccurrences')} values={validOccurrences} color="success.main" symbol="✓" />}{invalidOccurrences.length > 0 && <OccurrenceValues title={uiText('invalidOccurrences')} values={invalidOccurrences} color="error.main" symbol="⚠" />}</Stack></Paper> }
-  if (record.validRuleIds.length + record.invalidRuleIds.length === 0) return <Alert severity="info">{uiText('noRuleDetails')}</Alert>
-  return <Stack spacing={1.25}>{record.invalidRuleIds.map(id => renderRule(id, false))}{record.validRuleIds.map(id => renderRule(id, true))}</Stack>
+  const skipped = record.notApplicableRuleIds ?? []
+  if (!record.validRuleIds.length && !record.invalidRuleIds.length && !skipped.length) {
+    return <Alert severity="info">{uiText('noRuleDetails')}</Alert>
+  }
+  return <Stack spacing={1.25}>
+    {record.invalidRuleIds.map(id => renderRule(id, false))}
+    {record.validRuleIds.map(id => renderRule(id, true))}
+    {skipped.length > 0 && <Paper variant="outlined" sx={{ p: 1.75 }}>
+      <Typography component="h3" variant="subtitle2">{uiText('notApplicable')}</Typography>
+      <Box component="ul" sx={{ my: 0.5, pl: 2.5 }}>
+        {skipped.map(id => <li key={id}>{byId.get(id)?.name || uiText('ruleNumber', { id })}</li>)}
+      </Box>
+    </Paper>}
+  </Stack>
 }
 
 function occurrenceLabel(value: string) {
@@ -178,15 +233,6 @@ function emptyValuesMessage(rule?: DiagnosticRule | null) {
 }
 
 function OccurrenceValues({ title, values, color, symbol }: { title: string; values: string[]; color: string; symbol: string }) { return <Box sx={{ px: 1.25, py: 1, borderRadius: 1.5, bgcolor: 'rgba(255,255,255,.6)' }}><Typography variant="caption" fontWeight={800} color={color}>{title}</Typography>{values.map((value, index) => <Typography key={`${title}-${index}`} variant="body2" sx={{ mt: .35, wordBreak: 'break-word' }}>{symbol} {occurrenceLabel(value)}</Typography>)}</Box> }
-
-function XmlCode({ xml, search }: { xml: string; search: string }) {
-  const lines = formatXml(xml).split('\n')
-  const needle = search.trim().toLocaleLowerCase()
-  return <Box component="pre" sx={{ m: 0, p: 2.25, overflow: 'auto', maxHeight: 450, bgcolor: '#10263a', color: '#e8f0f5', borderRadius: 2, fontSize: 12, lineHeight: 1.65, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{lines.map((line, index) => <Box component="span" key={index} sx={{ display: 'block', borderRadius: .5, px: .5, mx: -.5, bgcolor: needle && line.toLocaleLowerCase().includes(needle) ? 'rgba(250, 204, 21, .25)' : 'transparent' }}>{highlightXmlLine(line)}</Box>)}</Box>
-}
-
-function highlightXmlLine(line: string) { return line.split(/(<[^>]+>)/g).map((part, index) => part.startsWith('</') ? <Box component="span" key={index} sx={{ color: '#93c5fd' }}>{part}</Box> : part.startsWith('<') ? <Box component="span" key={index} sx={{ color: '#7dd3fc' }}>{part}</Box> : <Box component="span" key={index} sx={{ color: '#e5edf3' }}>{part}</Box>) }
-function formatXml(xml: string) { let padding = 0; return xml.replace(/>\s*</g, '><').replace(/(>)(<)(\/?)/g, '$1\n$2$3').split('\n').map(line => { if (line.match(/^<\//)) padding = Math.max(0, padding - 1); const value = `${'  '.repeat(padding)}${line}`; if (line.match(/^<[^!?/][^>]*[^/]>/) && !line.includes('</')) padding++; return value }).join('\n') }
 
 function OccurrencesDialog({ client, snapshotId, rule, filters, onClose }: { client: ApiClient; snapshotId: number; rule: DiagnosticRule | null; filters: DiagnosticFilter[]; onClose: () => void }) {
   const query = useQuery({ enabled: Boolean(rule) && rule?.occurrenceCaptureEnabled !== false, queryKey: queryKeys.diagnosticOccurrences(snapshotId, rule?.ruleId || 0, JSON.stringify(filters)), queryFn: () => client.diagnosticOccurrences(snapshotId, rule!.ruleId, filters) })

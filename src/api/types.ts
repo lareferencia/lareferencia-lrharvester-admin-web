@@ -19,7 +19,7 @@ export type DiagnosticSummary = { size: number; validSize: number; transformedSi
 export type DiagnosticRecord = {
   id: string; identifier: string; snapshotId: number; origin: string | null; setSpec: string | null; metadataPrefix: string | null
   networkAcronym: string | null; repositoryName: string | null; institutionName: string | null; valid: boolean | null; transformed: boolean | null
-  validRuleIds: string[]; invalidRuleIds: string[]; validOccurrencesByRuleId: Record<string, string[]>; invalidOccurrencesByRuleId: Record<string, string[]>
+  validRuleIds: string[]; invalidRuleIds: string[]; notApplicableRuleIds?: string[]; validOccurrencesByRuleId: Record<string, string[]>; invalidOccurrencesByRuleId: Record<string, string[]>
 }
 export type RuleOccurrence = { value: string; count: number }
 export type RuleOccurrences = { ruleId: number; valid: RuleOccurrence[]; invalid: RuleOccurrence[] }
@@ -36,7 +36,7 @@ export type NetworkSummary = {
 export type Network = {
   id: number; published: boolean; acronym: string; name: string; institutionName: string
   institutionAcronym: string | null; originUrl: string; metadataPrefix: string | null
-  tags?: string[]; metadataStoreSchema: string | null; sets: string[]; attributes: Record<string, unknown>
+  tags?: string[]; resourceLinkXpaths?: Record<string, string>; metadataStoreSchema: string | null; sets: string[]; attributes: Record<string, unknown>
   properties: Record<string, boolean>; scheduleCronExpression: string | null
   prevalidatorId: number | null; validatorId: number | null; transformerId: number | null; secondaryTransformerId: number | null
 }
@@ -49,6 +49,34 @@ export type NetworkImportResult = { validation: NetworkImportValidation; created
 
 export type NamedConfiguration = { id: number; name: string; description: string | null }
 export type ConfigurationExport = { format: string; version: number; kind: 'validator' | 'transformer'; exportedAt: string; configuration: Record<string, unknown> }
+export type SampleVersion = 'ORIGINAL' | 'PUBLISHED'
+export type RulePreviewRequest = Pick<Rule, 'typeId' | 'configuration' | 'mandatory' | 'quantifier'> & {
+  identifier: string; version: SampleVersion; hash: string; profileName?: string; ruleName?: string
+}
+export type ConditionPreviewRequest = Pick<RulePreviewRequest, 'identifier' | 'version' | 'hash'> & {
+  applyWhen: string
+  namespaces?: Record<string, string>
+}
+export type RulePreviewOccurrence = { valid: boolean; receivedValue: string | null; diagnostic?: string }
+export type EvaluationStep = {
+  label: string
+  valid: boolean
+  children: EvaluationStep[]
+  values?: { offset: number; total: number; matched: number; quantifier: string }
+}
+export type XPathEvaluation = {
+  condition: boolean | null
+  booleanValue: boolean | null
+  nodeCount: number | null
+  sample: string[]
+}
+export type EnrichmentDecision = {
+  anchor: string; destinations: string[]; outcome: 'added' | 'present' | 'filtered' | 'missing'
+  checks: { property: string; operator: string; expected: unknown; observed: unknown; passed: boolean }[]
+}
+export type RulePreviewResult =
+  | { valid: boolean; applicable?: boolean; xpath?: XPathEvaluation; explanation?: EvaluationStep; occurrences: RulePreviewOccurrence[] }
+  | { xml: string; xmlChanged: boolean; identifier: string; enrichmentDecisions?: EnrichmentDecision[] }
 export type Rule = {
   id?: number; typeId: string; className?: string; name: string; description: string | null
   mandatory?: boolean | null; quantifier?: string | null; runOrder?: number | null
@@ -56,11 +84,21 @@ export type Rule = {
 }
 export type ValidatorConfiguration = NamedConfiguration & { rules: Rule[] }
 export type TransformerConfiguration = NamedConfiguration & { rules: Rule[] }
+export type RuleCapabilities = {
+  occurrenceSelector?: boolean
+  elementSelector?: boolean
+  xpathAssertion?: boolean
+  individualValues?: boolean
+  fixedQuantifier?: string | null
+}
+
 export type RuleType = {
+  capabilities?: RuleCapabilities
+  guide?: { task: string; usage?: string; example?: string; xoaiField?: string }
   typeId: string; kind: 'validator' | 'transformer'; className: string; name: string
   help: string | null; schema: Record<string, unknown>; uiSchema: Record<string, unknown>
 }
-export type Usage = { used: boolean; networks: Array<{ id: number; acronym: string; name: string; relations: string[] }> }
+export type Usage = { used: boolean; darkL1: boolean; networks: Array<{ id: number; acronym: string; name: string; relations: string[] }> }
 export type AttributeProfile = {
   typeId: string; name: string; className: string; version: string
   schema: Record<string, unknown>; uiSchema: Record<string, unknown>
@@ -103,7 +141,7 @@ export type CommandType = 'RUN_ACTION' | 'RUN_ENABLED_ACTIONS' | 'CANCEL_ALL' | 
 export type CommandRequest = { type: CommandType; actionName?: string; incremental?: boolean }
 export type CommandReceipt = { requestId: string; networkId: number; command: CommandType; result: 'ACCEPTED' | 'REJECTED'; acceptedAt: string; runtimeUrl: string; message: string | null }
 export type BatchCommandReceipt = { requestId: string; acceptedAt: string; children: CommandReceipt[] }
-export type ApiProblem = { status?: number; title?: string; detail?: string; code?: string; traceId?: string; violations?: Array<{ field: string; message: string }> }
+export type ApiProblem = { status?: number; title?: string; detail?: string; code?: string; field?: string; parameters?: Record<string, string | number>; traceId?: string; violations?: Array<{ field: string; message: string }> }
 
 export type ApplicationActionState = 'ENABLED' | 'DISABLED' | 'UNAVAILABLE' | 'INVALID_CONFIGURATION'
 export type ApplicationAction = {
@@ -116,7 +154,7 @@ export type ApplicationActionUsage = { used: boolean; networkCount: number; sche
 export type ApplicationActionRefresh = { engineType: string; bootstrap: boolean; created: number; updated: number; unavailable: number; conflicts: string[] }
 export type WorkerConfiguration = { id: number; engineType: 'legacy' | 'flowable'; workerKey: string; available: boolean; definition: { key?: string; beanName?: string }; configuration: Record<string, unknown>; schema: Record<string, unknown>; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null }
 export type DarkSummary = { total: number; states: Array<{ state: string; count: number }>; naans: Array<{ arkNaan: string; total: number }>; naanStates?: Array<{ arkNaan: string; state: string; count: number }> }
-export type DarkConfiguration = { configuration: Record<string, unknown> }
+export type DarkConfiguration = { configuration: Record<string, unknown> & { stage?: { l1TransformerId?: number | null } } }
 export type DarkError = { version: number; category: string; code: string; phase?: string | null; httpStatus?: number | null; retryable: boolean; message: string; details?: Record<string, unknown> }
 export type DarkRecord = { arkNaan: string; oaiId: string; ark: string | null; targetUrl: string | null; state: string; sourceMetadataHash: string | null; sourceNetworkId: number | null; sourceNetworkAcronym: string | null; sourceSnapshotId: number | null; stagePayloadHash: string | null; lastError: string | null; createdAt: string; updatedAt: string; lastStagedAt: string | null; lastReconciledAt: string | null; publishedAt: string | null }
 export type DarkPreviewItem = { oaiId: string; ark: string | null; localState: string | null; eligible: boolean; error: string | null; targetUrl: string | null; l1Bytes: number | null; l2Bytes: number | null; payloadBytes: number | null; warnings: string[]; minimalMetadata: unknown; originalMetadata: string | null }
@@ -139,4 +177,20 @@ export interface DarkAuthentication {
   confirmedAt: string | null
   confirmedBy: string | null
   error: string | null
+}
+
+export type DarkEvaluationSource = { networkId: number; network: string; snapshotId: number; total: number }
+export type CoverageField = 'authors' | 'year' | 'resource_type' | 'rights'
+export type DarkEvaluation = {
+  id: string
+  source: DarkEvaluationSource
+  transformerId: number | null
+  state: 'RUNNING' | 'COMPLETED' | 'FAILED'
+  error: string | null
+  report: {
+    processed: number
+    ready: number
+    coverage: Partial<Record<CoverageField, number>>
+    failures: Array<{ reason: string; count: number; examples: Array<{ oaiId: string; detail: string }> }>
+  }
 }

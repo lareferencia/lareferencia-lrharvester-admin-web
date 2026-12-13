@@ -43,7 +43,10 @@ describe('Admin UI translation coverage', () => {
             const key = node.arguments[0]
             if (key && ts.isStringLiteral(key) && !key.text.endsWith('.')) {
               const path = node.expression.text === 'uiText' ? `ui.${key.text}` : key.text
-              for (const { code } of languages) if (!i18n.getResource(code, 'translation', path)) failures.push(`${file}: ${code}.${path}`)
+              for (const { code } of languages) {
+                const has = (key: string) => Boolean(i18n.getResource(code, 'translation', key))
+                if (!has(path) && !(has(`${path}_one`) && has(`${path}_other`))) failures.push(`${file}: ${code}.${path}`)
+              }
             }
           }
           ts.forEachChild(node, visit)

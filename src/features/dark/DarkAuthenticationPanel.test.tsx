@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ApiClient } from '../../api/client'
+import { ApiError } from '../../api/problem-detail'
 import type { DarkAuthentication } from '../../api/types'
 import i18n from '../../i18n'
 import { DarkAuthenticationPanel } from './DarkAuthenticationPanel'
@@ -72,4 +73,24 @@ it('allows key generation before receiving the authority and blocks activation',
   openPanel({ ...pending, authorityId: '' })
   expect(screen.getByRole('button', { name: 'Regenerar claves' })).toBeEnabled()
   expect(screen.getByRole('button', { name: 'Confirmar registro y reanudar' })).toBeDisabled()
+})
+
+it.each([
+  ['es', 'Generar claves', 'Se generará un par de claves.', 'Confirmar', 'No se pudo acceder a las claves.'],
+  ['en', 'Generate keys', 'A key pair will be generated.', 'Confirm', 'Could not access the keys.'],
+  ['pt', 'Gerar chaves', 'Será gerado um par de chaves.', 'Confirmar', 'Não foi possível acessar as chaves.'],
+])('localizes first-time generation and key storage errors in %s', async (language, generate, warning, confirm, storage) => {
+  await i18n.changeLanguage(language)
+  const { generateDarkCredentials } = openPanel({
+    ...pending, credentialId: null, keyId: null, publicKey: null, registrationStatus: 'not_configured',
+  })
+  generateDarkCredentials.mockRejectedValueOnce(new ApiError({
+    code: 'DARK_CREDENTIAL_STORAGE_ERROR', detail: 'Internal server diagnostic',
+  }, 503))
+  fireEvent.click(screen.getByRole('button', { name: generate }))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByText(warning, { exact: false })).toBeVisible()
+  fireEvent.click(dialog.getByRole('button', { name: confirm }))
+  expect(await dialog.findByRole('alert')).toHaveTextContent(storage)
+  expect(dialog.queryByText(/Internal server diagnostic/)).not.toBeInTheDocument()
 })
