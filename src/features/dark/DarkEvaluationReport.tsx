@@ -14,7 +14,8 @@ import {
 import { useTranslation } from 'react-i18next'
 import type { CoverageField, DarkEvaluation } from '../../api/types'
 
-const fields: CoverageField[] = ['authors', 'year', 'resource_type', 'rights']
+const sources = ['TRANSFORMER', 'LANDING_PAGE', 'OAI_HOST', 'HANDLE', 'DOI', 'OTHER'] as const
+const fields: CoverageField[] = ['title', 'authors', 'year', 'resource_type', 'language', 'publisher', 'rights', 'alternate_identifiers']
 
 export function DarkEvaluationReport({ run, profileName }: { run: DarkEvaluation; profileName: string }) {
   const { t, i18n } = useTranslation()
@@ -106,6 +107,33 @@ export function DarkEvaluationReport({ run, profileName }: { run: DarkEvaluation
               </TableBody>
             </Table>
           </Box>
+        )}
+        {report.targetSources && (
+          <div>
+            <Typography variant="subtitle1" fontWeight={700}>
+              {t('darkEvaluation.targets')}
+            </Typography>
+            <Box sx={{ overflowX: 'auto' }}>
+              <Table size="small" aria-label={t('darkEvaluation.targets')}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>{t('darkEvaluation.criterion')}</TableCell>
+                    <TableCell align="right">{t('darkEvaluation.records')}</TableCell>
+                    <TableCell align="right">%</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {sources.map((source) => (
+                    <TableRow key={source}>
+                      <TableCell>{t(`darkEvaluation.sources.${source}`)}</TableCell>
+                      <TableCell align="right">{number(report.targetSources?.[source] ?? 0)}</TableCell>
+                      <TableCell align="right">{percent(report.targetSources?.[source] ?? 0, report.ready)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+          </div>
         )}
         <div>
           <Typography variant="subtitle1" fontWeight={700}>

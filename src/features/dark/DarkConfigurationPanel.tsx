@@ -19,7 +19,7 @@ import type { ApiClient } from '../../api/client'
 import { useAuth } from '../../auth/AuthProvider'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { DarkAuthenticationPanel } from './DarkAuthenticationPanel'
-import { DarkL1TransformerSelect } from './DarkL1TransformerSelect'
+import { DarkL1TransformerSelect, l1Formats } from './DarkL1TransformerSelect'
 export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
   const { t } = useTranslation()
   const cache = useQueryClient()
@@ -126,12 +126,33 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
           </Typography>
         )}
         {canOperate && (
-          <DarkL1TransformerSelect
-            client={client}
-            value={configuration.stage?.l1TransformerId ?? null}
-            editing={editingConfiguration}
-            onChange={(id) => updateField('stage', 'l1TransformerId', id)}
-          />
+          <Stack spacing={2}>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+              {Object.entries(l1Formats).map(([schema, format]) => (
+                <DarkL1TransformerSelect
+                  key={schema}
+                  client={client}
+                  format={format}
+                  defaultSchema={configuration.stage?.l1TransformerId == null ? schema : undefined}
+                  help=""
+                  editing={editingConfiguration}
+                  value={configuration.stage?.l1TransformersBySchema?.[schema] ?? null}
+                  onChange={(id) => {
+                    const assignments = { ...configuration.stage?.l1TransformersBySchema }
+                    if (id == null) delete assignments[schema]
+                    else assignments[schema] = id
+                    updateField('stage', 'l1TransformersBySchema', assignments)
+                  }}
+                />
+              ))}
+            </Stack>
+            <DarkL1TransformerSelect
+              client={client}
+              value={configuration.stage?.l1TransformerId ?? null}
+              editing={editingConfiguration}
+              onChange={(id) => updateField('stage', 'l1TransformerId', id)}
+            />
+          </Stack>
         )}
         <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider' }}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -171,13 +192,8 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
                   }
                 />
                 <TextField
-                  label={uiText('metadataSchema')}
-                  disabled={!editingConfiguration}
-                  value={field('stage', 'metadataSchema')}
-                  onChange={(e) => updateField('stage', 'metadataSchema', e.target.value)}
-                />
-                <TextField
                   label={uiText('mediaType')}
+                  helperText={uiText('darkOriginalSchema')}
                   disabled={!editingConfiguration}
                   value={field('stage', 'metadataMediaType')}
                   onChange={(e) => updateField('stage', 'metadataMediaType', e.target.value)}

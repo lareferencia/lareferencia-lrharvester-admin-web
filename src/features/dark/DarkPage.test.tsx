@@ -28,6 +28,8 @@ it('discards unsaved minter settings when cancelling and reopening the editor', 
   const url = await screen.findByDisplayValue(saved.client.baseUrl)
   const authority = await screen.findByDisplayValue(saved.client.authorityId)
   fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+  expect(screen.getByText('L2 conserva el XML original y el esquema de cada red.')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Esquema de metadatos')).not.toBeInTheDocument()
   fireEvent.change(url, { target: { value: 'https://changed.example' } })
   fireEvent.change(authority, { target: { value: 'changed' } })
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
@@ -63,7 +65,9 @@ it('saves and clears an L1 transformer from a later page only when the draft is 
 
   fireEvent.click(screen.getByRole('tab', { name: 'Configuración' }))
   const selector = await screen.findByRole('combobox', { name: 'Transformador L1' })
-  expect(selector).toHaveTextContent('Mapeo integrado de dARK')
+  expect(selector).toHaveTextContent('Plantilla predeterminada por formato')
+  expect(screen.getByRole('combobox', { name: 'Transformador L1 · XOAI' })).toHaveTextContent('Predeterminada · dARK L1 XOAI')
+  expect(screen.getByRole('combobox', { name: 'Transformador L1 · XOAI-OpenAIRE' })).toHaveTextContent('Predeterminada · dARK L1 XOAI-OpenAIRE')
   const choose = async (name: string) => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     await waitFor(() => expect(selector).not.toHaveAttribute('aria-disabled', 'true'))
@@ -73,7 +77,7 @@ it('saves and clears an L1 transformer from a later page only when the draft is 
 
   await choose('dARK L1 · Base v1')
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-  expect(selector).toHaveTextContent('Mapeo integrado de dARK')
+  expect(selector).toHaveTextContent('Plantilla predeterminada por formato')
   expect(updateDarkConfiguration).not.toHaveBeenCalled()
   await choose('dARK L1 · Base v1')
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -83,7 +87,7 @@ it('saves and clears an L1 transformer from a later page only when the draft is 
   await screen.findByRole('button', { name: 'Editar' })
   expect(selector).toHaveTextContent('dARK L1 · Base v1')
   expect(transformers).toHaveBeenCalledWith(1)
-  await choose('Mapeo integrado de dARK')
+  await choose('Plantilla predeterminada por formato')
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
   await waitFor(() => expect(updateDarkConfiguration).toHaveBeenLastCalledWith({
     client: { baseUrl: 'https://minter.example' }, stage: { pageSize: 100, l1TransformerId: null },

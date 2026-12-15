@@ -15,7 +15,7 @@ import { useSearchParams } from 'react-router-dom'
 import type { ApiClient } from '../../api/client'
 import { ApiError } from '../../api/problem-detail'
 import type { DarkEvaluation, NetworkSummary } from '../../api/types'
-import { DarkL1TransformerSelect, useDarkTransformers } from './DarkL1TransformerSelect'
+import { DarkL1TransformerSelect, defaultL1Label, useDarkTransformers } from './DarkL1TransformerSelect'
 import { DarkEvaluationReport } from './DarkEvaluationReport'
 
 async function networksForEvaluation(client: ApiClient) {
@@ -36,7 +36,7 @@ export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
   const [params, setParams] = useSearchParams()
   const runId = params.get('evaluation')
   const [selectedNetwork, setNetworkId] = useState<number | null>()
-  // An explicit null selects the built-in mapping, including when a saved profile exists.
+  // An explicit null selects the packaged template for the source format, including when a saved profile exists.
   const [override, setOverride] = useState<number | null | undefined>(undefined)
   const configuration = useQuery({
     queryKey: ['dark-configuration'],
@@ -58,9 +58,6 @@ export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
       return query.state.data?.state === 'RUNNING' ? 1200 : false
     },
   })
-  const configuredId = configuration.data?.configuration.stage?.l1TransformerId ?? null
-  const transformerId =
-    override === undefined ? (status.data ? status.data.transformerId : configuredId) : override
   const networkId = selectedNetwork === undefined ? status.data?.source.networkId : selectedNetwork
   const source = useQuery({
     queryKey: ['dark-evaluation-source', networkId],
@@ -68,6 +65,10 @@ export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
     enabled: networkId != null,
     retry: false,
   })
+  const stage = configuration.data?.configuration.stage
+  const configuredId = stage?.l1TransformersBySchema?.[source.data?.sourceSchema ?? ''] ?? stage?.l1TransformerId ?? null
+  const transformerId = override !== undefined ? override
+    : selectedNetwork === undefined && status.data ? status.data.transformerId : configuredId
   const start = useMutation({
     mutationFn: () => client.startDarkEvaluation(networkId!, source.data!.snapshotId, transformerId),
     onSuccess: (run: DarkEvaluation) => {
@@ -121,6 +122,7 @@ export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
               isOptionEqualToValue={(option, value) => option.id === value.id}
               onChange={(_, option) => {
                 start.reset()
+                if (networkId != null) setOverride(undefined)
                 setNetworkId(option?.id ?? null)
               }}
               renderInput={(input) => <TextField {...input} label={t('darkEvaluation.network')} />}
@@ -128,6 +130,7 @@ export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
             <DarkL1TransformerSelect
               client={client}
               value={transformerId}
+              defaultSchema={source.data?.sourceSchema}
               editing={!busy && !!configuration.data}
               help={t('darkEvaluation.profileHelp')}
               onChange={(id) => {
@@ -185,7 +188,7 @@ export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
           run={run}
           profileName={
             run.transformerId == null
-              ? t('ui.darkL1BuiltIn')
+              ? defaultL1Label(run.source.sourceSchema)
               : (profiles.data?.find((option) => option.id === run.transformerId)?.name ??
                 `#${run.transformerId}`)
           }

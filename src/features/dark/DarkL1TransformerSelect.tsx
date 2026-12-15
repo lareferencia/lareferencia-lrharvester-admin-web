@@ -7,10 +7,19 @@ import { queryKeys } from '../../api/query-keys'
 import { listProfiles } from '../../api/list-profiles'
 import { uiText } from '../../i18n'
 
+export const l1Formats = { xoai: 'XOAI', xoai_openaire: 'XOAI-OpenAIRE' }
+
+export function defaultL1Label(schema?: string) {
+  const format = Object.entries(l1Formats).find(([key]) => key === schema)?.[1]
+  return format ? `${uiText('darkL1Packaged')} · dARK L1 ${format}` : uiText('darkL1BuiltIn')
+}
+
 type Props = {
   client: ApiClient
   value: number | null
   help?: string
+  format?: string
+  defaultSchema?: string
   editing: boolean
   onChange: (id: number | null) => void
 }
@@ -23,7 +32,7 @@ export function useDarkTransformers(client: ApiClient, enabled = true) {
   })
 }
 
-export function DarkL1TransformerSelect({ client, value, editing, help, onChange }: Props) {
+export function DarkL1TransformerSelect({ client, value, editing, help, format, defaultSchema, onChange }: Props) {
   const id = useId()
   const { t } = useTranslation()
   const options = useDarkTransformers(client, editing || value != null)
@@ -32,14 +41,14 @@ export function DarkL1TransformerSelect({ client, value, editing, help, onChange
     id={id}
     select
     fullWidth
-    label={uiText('darkL1Transformer')}
+    label={format ? `${uiText('darkL1Transformer')} · ${format}` : uiText('darkL1Transformer')}
     value={value ?? 'builtin'}
     disabled={!editing || !options.data}
     error={options.isError || (options.isSuccess && unlisted)}
     helperText={options.isError ? t('ui.darkTransformersLoadError') : help ?? uiText('darkL1TransformerHelp')}
     onChange={event => onChange(event.target.value === 'builtin' ? null : Number(event.target.value))}
   >
-    <MenuItem value="builtin">{uiText('darkL1BuiltIn')}</MenuItem>
+    <MenuItem value="builtin">{format && !defaultSchema ? uiText('darkL1Default') : defaultL1Label(defaultSchema)}</MenuItem>
     {unlisted && <MenuItem disabled value={value}>
       #{value}{options.isSuccess && ` · ${t('common.unavailable')}`}
     </MenuItem>}
