@@ -94,11 +94,12 @@ it('saves and clears an L1 transformer from a later page only when the draft is 
   }))
 })
 
-it('displays the L1 returned by preview for a record with only a title', async () => {
+it('shows title-only L1 and preserves the original L2 XML as plain text', async () => {
   await i18n.changeLanguage('es')
   const oaiId = 'oai:example:title'
+  const originalMetadata = '<metadata>\n  <field name="value">A &amp; B</field>\n</metadata>'
   const darkPreview = vi.fn(async () => ({
-    items: [{ oaiId, eligible: true, minimalMetadata: { title: 'Solo título' },
+    items: [{ oaiId, eligible: true, originalMetadata, minimalMetadata: { title: 'Solo título' },
       targetUrl: 'https://example.org/item', l1Bytes: 24, l2Bytes: 212 }],
   }))
   const client = {
@@ -114,5 +115,9 @@ it('displays the L1 returned by preview for a record with only a title', async (
   const dialog = await screen.findByRole('dialog', { name: 'Previsualización dARK' })
   fireEvent.click(within(dialog).getByText('Metadatos L1'))
   expect(within(dialog).getByText('{ "title": "Solo título" }')).toBeVisible()
+  fireEvent.click(within(dialog).getByText('XML original de L2'))
+  const xml = within(dialog).getByText(originalMetadata, { normalizer: text => text })
+  expect(xml).toBeVisible()
+  expect(xml.childElementCount).toBe(0)
   expect(darkPreview).toHaveBeenCalledWith('12345', [oaiId])
 })

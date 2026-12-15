@@ -475,6 +475,14 @@ export function DarkTrackingPanel({ client }: { client: ApiClient }) {
                     </Box>
                   </details>
                 )}
+                {item.eligible && item.originalMetadata && (
+                  <details>
+                    <summary>{uiText('darkL2Metadata')}</summary>
+                    <Box component="pre" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '45vh', overflow: 'auto' }}>
+                      {item.originalMetadata}
+                    </Box>
+                  </details>
+                )}
               </Paper>
             ))}
           </Stack>
