@@ -61,7 +61,24 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Indexar historial"
       }
     },
+    "indexProfiles": {
+      "title": "Perfiles de indexación",
+      "INDEX": "Indexar · {{name}}",
+      "UNINDEX": "Desindexar · {{name}}",
+      "create": "Crear perfil",
+      "duplicate": "Duplicar",
+      "name": "Nombre del perfil",
+      "id": "Identificador",
+      "idHint": "Usá minúsculas, números y guiones bajos. Empezá con una letra. Máximo 40 caracteres.",
+      "SYSTEM": "Sistema · XML",
+      "ADMIN": "Personalizado",
+      "hint": "Indicá otra colección Solr. Las dos acciones se crean desactivadas y sin programación. La desindexación es solo manual.",
+      "created": "Se creó «{{name}}». Activá las acciones que necesites en la lista de abajo."
+    },
     "workerErrors": {
+      "INDEX_PROFILE_CONFLICT": "El nombre o el identificador ya está en uso. Elegí otro.",
+      "INDEX_PROFILE_INVALID": "Revisá el nombre y el identificador del perfil.",
+      "INDEX_PROFILE_UNAVAILABLE": "La plantilla del buscador no está disponible.",
       "SOLR_COLLECTION_SHARED": "Esta colección de Solr ya está en uso. Elegí otra para mantener separados los índices.",
       "SOLR_COLLECTION_URL_INVALID": "Ingresá la URL completa de una colección de Solr (HTTP o HTTPS)."
     },
@@ -286,7 +303,24 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Index history"
       }
     },
+    "indexProfiles": {
+      "title": "Indexing profiles",
+      "INDEX": "Index · {{name}}",
+      "UNINDEX": "Unindex · {{name}}",
+      "create": "Create profile",
+      "duplicate": "Duplicate",
+      "name": "Profile name",
+      "id": "Identifier",
+      "idHint": "Start with a letter. Use up to 40 lowercase letters, digits or underscores.",
+      "SYSTEM": "System · XML",
+      "ADMIN": "Custom",
+      "hint": "Enter a separate Solr collection. Both actions start disabled and unscheduled. Unindexing is manual only.",
+      "created": "Created “{{name}}”. Enable the actions you need in the list below."
+    },
     "workerErrors": {
+      "INDEX_PROFILE_CONFLICT": "This name or identifier is already in use. Choose another.",
+      "INDEX_PROFILE_INVALID": "Check the profile name and identifier.",
+      "INDEX_PROFILE_UNAVAILABLE": "The frontend template is unavailable.",
       "SOLR_COLLECTION_SHARED": "This Solr collection is already in use. Choose another collection to keep the indexes separate.",
       "SOLR_COLLECTION_URL_INVALID": "Enter the complete HTTP or HTTPS URL of a Solr collection."
     },
@@ -511,7 +545,24 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Indexar histórico"
       }
     },
+    "indexProfiles": {
+      "title": "Perfis de indexação",
+      "INDEX": "Indexar · {{name}}",
+      "UNINDEX": "Remover do índice · {{name}}",
+      "create": "Criar perfil",
+      "duplicate": "Duplicar",
+      "name": "Nome do perfil",
+      "id": "Identificador",
+      "idHint": "Comece por uma letra. Utilize até 40 letras minúsculas, algarismos ou sublinhados.",
+      "SYSTEM": "Sistema · XML",
+      "ADMIN": "Personalizado",
+      "hint": "Indique outra coleção Solr. As duas ações ficam desativadas e sem agendamento. A remoção do índice é apenas manual.",
+      "created": "O perfil «{{name}}» foi criado. Ative as ações pretendidas na lista abaixo."
+    },
     "workerErrors": {
+      "INDEX_PROFILE_CONFLICT": "O nome ou o identificador já está a ser utilizado. Escolha outro.",
+      "INDEX_PROFILE_INVALID": "Verifique o nome e o identificador do perfil.",
+      "INDEX_PROFILE_UNAVAILABLE": "O modelo de indexação do portal não está disponível.",
       "SOLR_COLLECTION_SHARED": "Esta coleção do Solr já está a ser utilizada. Selecione outra para manter os índices separados.",
       "SOLR_COLLECTION_URL_INVALID": "Introduza o URL completo de uma coleção do Solr (HTTP ou HTTPS)."
     },

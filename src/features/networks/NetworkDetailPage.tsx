@@ -1,3 +1,4 @@
+import { actionLabel } from '../actions/action-label'
 import { uiText } from '../../i18n'
 import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
@@ -55,7 +56,7 @@ function NetworkOperations({ actions, actionName, incremental, pending, onAction
   const selected = actions.find(action => action.name === actionName)
   const ordered = [...actions].sort((left, right) => (left.order ?? 9999) - (right.order ?? 9999))
   return <><Divider /><Typography variant="subtitle1">{uiText('harvesterActions')}</Typography><Typography color="text.secondary">{uiText('asyncCommandsHelp')}</Typography>
-    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }}><TextField select label={uiText('action')} value={actionName} onChange={event => { const name = event.target.value; onActionName(name); onIncremental(false) }} sx={{ minWidth: 320 }}><MenuItem value="">{uiText('selectAction')}</MenuItem>{ordered.map(action => <MenuItem key={action.name} value={action.name}>{t(`networks.actionNames.${action.name}`, { defaultValue: action.description || action.name })} ({action.name})</MenuItem>)}</TextField>{selected?.incremental && <FormControlLabel control={<Checkbox checked={incremental} onChange={event => onIncremental(event.target.checked)} />} label={uiText('incrementalExecution')} />}<Button variant="contained" disabled={!actionName || pending} onClick={onRun}>{uiText('runAction')}</Button></Stack>
+    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }}><TextField select label={uiText('action')} value={actionName} onChange={event => { const name = event.target.value; onActionName(name); onIncremental(false) }} sx={{ minWidth: 320 }}><MenuItem value="">{uiText('selectAction')}</MenuItem>{ordered.map(action => <MenuItem key={action.name} value={action.name}>{actionLabel(t, action.name, action)} ({action.name})</MenuItem>)}</TextField>{selected?.incremental && <FormControlLabel control={<Checkbox checked={incremental} onChange={event => onIncremental(event.target.checked)} />} label={uiText('incrementalExecution')} />}<Button variant="contained" disabled={!actionName || pending} onClick={onRun}>{uiText('runAction')}</Button></Stack>
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}><Button variant="outlined" disabled={pending} onClick={onRunEnabled}>{uiText('runEnabledActions')}</Button><Button variant="outlined" disabled={pending} onClick={onReschedule}>{uiText('rescheduleSource')}</Button><Button color="error" variant="outlined" disabled={pending} onClick={onCancel}>{uiText('cancelAll')}</Button><Button variant="outlined" component={Link} to={location.pathname + '/edit'} disabled={pending}>{uiText('editConfiguration')}</Button></Stack>
   </>
 }

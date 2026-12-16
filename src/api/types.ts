@@ -104,7 +104,8 @@ export type AttributeProfile = {
   schema: Record<string, unknown>; uiSchema: Record<string, unknown>
 }
 
-export type CapabilityAction = { name: string; description: string; incremental: boolean; runOnSchedule: boolean | null; alwaysRunOnSchedule: boolean | null; order: number | null; workers: string[]; properties: string[] }
+export type ProfileAction = { operation: 'INDEX' | 'UNINDEX'; name: string }
+export type CapabilityAction = { profileAction?: ProfileAction; name: string; description: string; incremental: boolean; runOnSchedule: boolean | null; alwaysRunOnSchedule: boolean | null; order: number | null; workers: string[]; properties: string[] }
 export type Capabilities = {
   engineType: string; actions: CapabilityAction[]; properties: Array<{ name: string; description: string }>
   metadataFormats: string[]; metadataStoreSchemas: string[]; commands: string[]
@@ -146,13 +147,15 @@ export type ApiProblem = { status?: number; title?: string; detail?: string; cod
 export type ApplicationActionState = 'ENABLED' | 'DISABLED' | 'UNAVAILABLE' | 'INVALID_CONFIGURATION'
 export type ApplicationAction = {
   id: number; engineType: 'legacy' | 'flowable'; actionKey: string; state: ApplicationActionState
-  order?: number | null; enabled: boolean; available: boolean; definition: { name?: string; description?: string; incremental?: boolean; schedulable?: boolean; workers?: string[]; workerKeys?: string[] }
+  order?: number | null; enabled: boolean; available: boolean; definition: { name?: string; description?: string; incremental?: boolean; schedulable?: boolean; manualOnly?: boolean; profileAction?: ProfileAction; workers?: string[]; workerKeys?: string[] }
   configuration: Record<string, unknown>; schema: Record<string, unknown>; uiSchema: Record<string, unknown>
   problems: string[]; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null
 }
 export type ApplicationActionUsage = { used: boolean; networkCount: number; scheduleCount: number; networks: Usage['networks'] }
 export type ApplicationActionRefresh = { engineType: string; bootstrap: boolean; created: number; updated: number; unavailable: number; conflicts: string[] }
-export type WorkerConfiguration = { id: number; engineType: 'legacy' | 'flowable'; workerKey: string; available: boolean; definition: { key?: string; beanName?: string }; configuration: Record<string, unknown>; schema: Record<string, unknown>; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null }
+export type IndexingProfileDraft = { identifier: string; name: string; configuration: Record<string, unknown> }
+export type IndexingProfile = { type: 'SOLR_INDEX'; origin: 'SYSTEM' | 'ADMIN'; identifier?: string; name?: string }
+export type WorkerConfiguration = { id: number; engineType: 'legacy' | 'flowable'; workerKey: string; available: boolean; definition: { key?: string; beanName?: string; profile?: IndexingProfile }; configuration: Record<string, unknown>; schema: Record<string, unknown>; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null }
 export type DarkSummary = { total: number; states: Array<{ state: string; count: number }>; naans: Array<{ arkNaan: string; total: number }>; naanStates?: Array<{ arkNaan: string; state: string; count: number }> }
 export type DarkMetadataOptions = {
   templates: Record<string, ConfigurationExport>

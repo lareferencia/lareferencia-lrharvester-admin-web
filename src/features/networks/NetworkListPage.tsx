@@ -1,3 +1,4 @@
+import { actionLabel } from '../actions/action-label'
 import { uiText, uiLocale } from '../../i18n'
 import BoltIcon from '@mui/icons-material/Bolt'
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined'
@@ -183,7 +184,7 @@ function HarvestHistoryDialog({ client, network, open, initialSnapshotId, onClos
 
 function ActionMenuItems({ action, onRun }: { action: CapabilityAction; onRun: (request: CommandRequest) => void }) {
   const { t } = useTranslation()
-  const label = t(`networks.actionNames.${action.name}`, { defaultValue: action.description || action.name })
+  const label = actionLabel(t, action.name, action)
   return <MenuItem><Box component="span" onClick={() => onRun({ type: 'RUN_ACTION', actionName: action.name })} sx={{ cursor: 'pointer' }}>{label}</Box>{action.incremental && <><Box component="span" sx={{ mx: 0.75, color: 'text.disabled' }}>|</Box><Box component="span" onClick={() => onRun({ type: 'RUN_ACTION', actionName: action.name, incremental: true })} sx={{ cursor: 'pointer', color: 'primary.main', fontSize: '0.85em' }}>{uiText('incremental')}</Box></>}</MenuItem>
 }
 

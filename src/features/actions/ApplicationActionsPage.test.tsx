@@ -43,3 +43,73 @@ it('edits the thesis profile separately from the shared worker and keeps rejecte
     filterExpression: '', solrUrl: 'http://solr/solr/thesis',
   }))
 })
+
+it.each(['create', 'duplicate'] as const)('starts an independent profile using %s', async mode => {
+  await i18n.changeLanguage('es')
+  const configuration = { solrUrl: 'http://solr/solr/biblio', filterExpression: "dc.type.driver=='article'", serialLaneId: 7 }
+  const saveIndexingProfile = vi.fn().mockRejectedValueOnce(new ApiError({ code: 'INDEX_PROFILE_CONFLICT' }, 409)).mockResolvedValue({})
+  const client = {
+    applicationActions: async () => [],
+    workerConfigurations: async () => [{
+      workerKey: 'frontendIndexer', engineType: 'legacy', available: true, configuration,
+      definition: { profile: { type: 'SOLR_INDEX', origin: 'SYSTEM' } },
+      schema: { type: 'object', properties: {
+        solrUrl: { type: 'string', default: configuration.solrUrl },
+        filterExpression: { type: 'string', default: '' }, serialLaneId: { type: 'integer', default: 1 },
+      } },
+    }],
+    saveIndexingProfile,
+  } as unknown as ApiClient
+  render(<QueryClientProvider client={new QueryClient()}><ApplicationActionsPage client={client} /></QueryClientProvider>)
+  fireEvent.click(await screen.findByRole('button', { name: i18n.t(`indexProfiles.${mode}`) }))
+  const dialog = within(await screen.findByRole('dialog'))
+  const save = dialog.getByRole('button', { name: i18n.t('common.save') })
+  expect(save).toBeDisabled()
+  expect(dialog.getByRole('textbox', { name: /URL de Solr/ })).toHaveValue('')
+  expect(dialog.getByRole('textbox', { name: /Filtro de metadatos/ })).toHaveValue(mode === 'duplicate' ? configuration.filterExpression : '')
+  fireEvent.change(dialog.getByRole('textbox', { name: /Nombre del perfil/ }), { target: { value: 'Artículos' } })
+  fireEvent.change(dialog.getByRole('textbox', { name: /Identificador/ }), { target: { value: 'articles' } })
+  expect(dialog.getByText('ARTICLES_INDEXING_ACTION')).toBeInTheDocument()
+  expect(dialog.getByText('ARTICLES_DELETE_ACTION')).toBeInTheDocument()
+  const solrUrl = 'http://solr/solr/articles'
+  fireEvent.change(dialog.getByRole('textbox', { name: /URL de Solr/ }), { target: { value: solrUrl } })
+  fireEvent.click(save)
+  expect(await dialog.findByText(/ya está en uso/)).toBeInTheDocument()
+  expect(dialog.getByDisplayValue(solrUrl)).toBeInTheDocument()
+  fireEvent.click(save)
+  expect(await screen.findByText(/Se creó «Artículos»/)).toBeInTheDocument()
+  expect(saveIndexingProfile).toHaveBeenLastCalledWith({
+    identifier: 'articles', name: 'Artículos', configuration: {
+      solrUrl, filterExpression: mode === 'duplicate' ? configuration.filterExpression : '', serialLaneId: mode === 'duplicate' ? 7 : 1,
+    },
+  }, undefined)
+  expect(configuration.solrUrl).toBe('http://solr/solr/biblio')
+})
+
+it('renames the custom profile with a fixed identifier and translates the action pair', async () => {
+  await i18n.changeLanguage('pt')
+  const configuration = { solrUrl: 'http://solr/solr/articles' }
+  const saveIndexingProfile = vi.fn().mockResolvedValue({})
+  const client = {
+    applicationActions: async () => ['INDEX', 'UNINDEX'].map(operation => ({
+      actionKey: operation, engineType: 'legacy', state: 'DISABLED', enabled: false, available: true,
+      definition: { profileAction: { operation, name: 'Artigos' } },
+    })),
+    workerConfigurations: async () => [{
+      workerKey: 'articlesIndexer', engineType: 'legacy', available: true, configuration,
+      definition: { profile: { type: 'SOLR_INDEX', origin: 'ADMIN', identifier: 'articles', name: 'Artigos' } },
+      schema: { type: 'object', properties: { solrUrl: { type: 'string' } } },
+    }],
+    saveIndexingProfile,
+  } as unknown as ApiClient
+  render(<QueryClientProvider client={new QueryClient()}><ApplicationActionsPage client={client} /></QueryClientProvider>)
+  expect(await screen.findByText('Indexar · Artigos')).toBeInTheDocument()
+  expect(screen.getByText('Remover do índice · Artigos')).toBeInTheDocument()
+  fireEvent.click(await screen.findByRole('button', { name: i18n.t('common.parameters') }))
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByDisplayValue('articles')).toBeDisabled()
+  fireEvent.change(dialog.getByDisplayValue('Artigos'), { target: { value: 'Revistas' } })
+  fireEvent.click(dialog.getByRole('button', { name: i18n.t('common.save') }))
+  await waitFor(() => expect(saveIndexingProfile).toHaveBeenCalledWith(
+    { identifier: 'articles', name: 'Revistas', configuration }, 'articlesIndexer'))
+})
