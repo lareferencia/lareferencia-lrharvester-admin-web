@@ -17,6 +17,7 @@ export function defaultL1Label(schema?: string) {
 type Props = {
   client: ApiClient
   value: number | null
+  emptyLabel?: string
   help?: string
   format?: string
   defaultSchema?: string
@@ -32,7 +33,7 @@ export function useDarkTransformers(client: ApiClient, enabled = true) {
   })
 }
 
-export function DarkL1TransformerSelect({ client, value, editing, help, format, defaultSchema, onChange }: Props) {
+export function DarkL1TransformerSelect({ client, value, editing, help, format, defaultSchema, emptyLabel, onChange }: Props) {
   const id = useId()
   const { t } = useTranslation()
   const options = useDarkTransformers(client, editing || value != null)
@@ -48,7 +49,7 @@ export function DarkL1TransformerSelect({ client, value, editing, help, format, 
     helperText={options.isError ? t('ui.darkTransformersLoadError') : help ?? uiText('darkL1TransformerHelp')}
     onChange={event => onChange(event.target.value === 'builtin' ? null : Number(event.target.value))}
   >
-    <MenuItem value="builtin">{format && !defaultSchema ? uiText('darkL1Default') : defaultL1Label(defaultSchema)}</MenuItem>
+    <MenuItem value="builtin">{emptyLabel ?? (format && !defaultSchema ? uiText('darkL1Default') : defaultL1Label(defaultSchema))}</MenuItem>
     {unlisted && <MenuItem disabled value={value}>
       #{value}{options.isSuccess && ` · ${t('common.unavailable')}`}
     </MenuItem>}

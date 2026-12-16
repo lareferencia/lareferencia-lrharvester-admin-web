@@ -25,7 +25,7 @@ type Props = {
   onToggleAll: (all: boolean) => void
   onMove: (index: number, direction: -1 | 1) => void
   onEdit: (index: number) => void
-  onCopy: (rule: Rule) => void
+  onCopy?: (rule: Rule) => void
   onRemove: (index: number) => void
 }
 
@@ -76,7 +76,7 @@ export function ConfigurationRulesTable({ kind, rules, types, errors, busy, canR
           <RuleAction label={label('moveUp')} disabled={busy || !canReorder || index === 0} onClick={() => onMove(index, -1)}><ArrowUpwardIcon fontSize="small" /></RuleAction>
           <RuleAction label={label('moveDown')} disabled={busy || !canReorder || index === rules.length - 1} onClick={() => onMove(index, 1)}><ArrowDownwardIcon fontSize="small" /></RuleAction>
           <RuleAction label={label('editRule')} disabled={busy} color="primary" onClick={() => onEdit(index)}><EditIcon fontSize="small" /></RuleAction>
-          <RuleAction label={label('copy.title')} disabled={busy} onClick={() => onCopy(rule)}><ContentCopyIcon fontSize="small" /></RuleAction>
+          {onCopy && <RuleAction label={label('copy.title')} disabled={busy} onClick={() => onCopy(rule)}><ContentCopyIcon fontSize="small" /></RuleAction>}
           <RuleAction label={label('deleteRule')} disabled={busy} color="error" onClick={() => onRemove(index)}><DeleteIcon fontSize="small" /></RuleAction>
         </TableCell>
       </TableRow>

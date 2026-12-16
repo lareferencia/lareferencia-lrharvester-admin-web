@@ -14,21 +14,11 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { ApiClient } from '../../api/client'
 import { ApiError } from '../../api/problem-detail'
-import type { DarkEvaluation, NetworkSummary } from '../../api/types'
+import type { DarkEvaluation } from '../../api/types'
 import { DarkL1TransformerSelect, defaultL1Label, useDarkTransformers } from './DarkL1TransformerSelect'
 import { DarkEvaluationReport } from './DarkEvaluationReport'
-
-async function networksForEvaluation(client: ApiClient) {
-  const result: Pick<NetworkSummary, 'id' | 'acronym' | 'name'>[] = []
-  let page = 0
-  let pages: number
-  do {
-    const response = await client.networkSummaries(new URLSearchParams({ page: String(page), size: '100' }))
-    for (const { id, acronym, name } of response.items) result.push({ id, acronym, name })
-    pages = response.totalPages
-  } while (++page < pages)
-  return result
-}
+import { networksForEvaluation } from './darkNetworks'
+import { uiText } from '../../i18n'
 
 export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
   const { t, i18n } = useTranslation()
@@ -66,7 +56,8 @@ export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
     retry: false,
   })
   const stage = configuration.data?.configuration.stage
-  const configuredId = stage?.l1TransformersBySchema?.[source.data?.sourceSchema ?? ''] ?? stage?.l1TransformerId ?? null
+  const exception = networkId == null ? undefined : stage?.l1TransformersByNetwork?.[networkId]
+  const configuredId = exception ?? stage?.l1TransformersBySchema?.[source.data?.sourceSchema ?? ''] ?? stage?.l1TransformerId ?? null
   const transformerId = override !== undefined ? override
     : selectedNetwork === undefined && status.data ? status.data.transformerId : configuredId
   const start = useMutation({
@@ -139,6 +130,19 @@ export function DarkCollectionEvaluation({ client }: { client: ApiClient }) {
               }}
             />
           </Stack>
+          {source.data && (
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <Typography variant="body2">
+                {exception ? uiText('darkException') : uiText('darkConfigured')} · {configuredId == null
+                  ? defaultL1Label(source.data.sourceSchema)
+                  : profiles.data?.find(profile => profile.id === configuredId)?.name ?? '#' + configuredId}
+                {' · L2 '}{stage?.l2FormatsBySchema?.[source.data.sourceSchema ?? ''] ?? source.data.sourceSchema}
+              </Typography>
+              {configuredId !== transformerId && (
+                <Button disabled={busy} onClick={() => setOverride(configuredId)}>{uiText('darkUseConfigured')}</Button>
+              )}
+            </Stack>
+          )}
           {source.isFetching && !source.data && <CircularProgress size={20} aria-label={t('common.loading')} />}
           {source.data && (
             <Typography variant="body2">

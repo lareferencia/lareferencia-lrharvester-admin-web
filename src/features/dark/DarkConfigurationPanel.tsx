@@ -1,3 +1,6 @@
+import DnsOutlined from '@mui/icons-material/DnsOutlined'
+import TuneOutlined from '@mui/icons-material/TuneOutlined'
+import { DarkSettingsHeading } from './DarkSettingsHeading'
 import { uiText } from '../../i18n'
 import {
   Accordion,
@@ -19,7 +22,11 @@ import type { ApiClient } from '../../api/client'
 import { useAuth } from '../../auth/AuthProvider'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { DarkAuthenticationPanel } from './DarkAuthenticationPanel'
-import { DarkL1TransformerSelect, l1Formats } from './DarkL1TransformerSelect'
+import { DarkMetadataSettings } from './DarkMetadataSettings'
+import { DarkL1TransformerSelect } from './DarkL1TransformerSelect'
+
+type Block = 'connection' | 'l1' | 'l2' | 'advanced'
+
 export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
   const { t } = useTranslation()
   const cache = useQueryClient()
@@ -35,24 +42,47 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
     queryKey: ['dark-configuration'],
     queryFn: () => client.darkConfiguration(),
   })
-  const [draft, setDraft] = useState<Record<string, any> | null>(null)
-  const editingConfiguration = draft !== null
-  const configuration: Record<string, any> = draft ?? configurationQuery.data?.configuration ?? {}
+  const [active, setActive] = useState<Block | null>(null)
+  const [changes, setChanges] = useState<Record<string, Record<string, unknown>>>({})
+  // The API replaces the whole configuration. Overlay only the fields edited in this block.
+  const configuration: Record<string, any> = { ...configurationQuery.data?.configuration }
+  for (const [group, fields] of Object.entries(changes)) {
+    configuration[group] = { ...configuration[group], ...fields }
+  }
+  const editingConnection = active === 'connection'
+  const editingAdvanced = active === 'advanced'
+  const closeEditor = () => {
+    setActive(null)
+    setChanges({})
+  }
   const updateConfiguration = useMutation({
     mutationFn: (value: Record<string, unknown>) => client.updateDarkConfiguration(value),
     onSuccess: (value) => {
       cache.setQueryData(['dark-configuration'], value)
-      setDraft(null)
+      closeEditor()
       void cache.invalidateQueries({ queryKey: ['dark-authentication'] })
       void cache.invalidateQueries({ queryKey: ['dark-configuration'] })
     },
   })
-  const toggleConfiguration = () => {
-    updateConfiguration.reset()
-    setDraft(editingConfiguration ? null : (configurationQuery.data?.configuration ?? null))
+  function controls(block: Block, title: string) {
+    if (active !== block) {
+      return <Button variant="outlined" aria-label={uiText('edit') + ' · ' + title}
+        disabled={active !== null} onClick={() => setActive(block)}>{uiText('edit')}</Button>
+    }
+    return <Stack spacing={1} alignItems="flex-end">
+      <Stack direction="row" spacing={1}>
+        <Button disabled={updateConfiguration.isPending} onClick={() => {
+          updateConfiguration.reset()
+          closeEditor()
+        }}>{t('common.cancel')}</Button>
+        <Button variant="contained" disabled={updateConfiguration.isPending || !Object.keys(changes).length}
+          onClick={() => updateConfiguration.mutate(configuration)}>{t('common.save')}</Button>
+      </Stack>
+      {updateConfiguration.isError && <Alert severity="error">{uiText('configurationSaveError')}</Alert>}
+    </Stack>
   }
   const updateField = (group: string, field: string, value: unknown) =>
-    setDraft((current) => current && { ...current, [group]: { ...current[group], [field]: value } })
+    setChanges(current => ({ ...current, [group]: { ...current[group], [field]: value } }))
   const field = (group: string, name: string) => configuration[group]?.[name] ?? ''
   const backoffSeconds = Array.isArray(field('client', 'backoffSeconds'))
     ? field('client', 'backoffSeconds')
@@ -60,27 +90,25 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
   if (configurationQuery.isError) return <Alert severity="error">{t('ui.darkConfigurationLoadError')}</Alert>
   if (!configurationQuery.data) return <CircularProgress aria-label={t('ui.darkMinterConfiguration')} />
   return (
-    <Paper variant="outlined" sx={{ p: 2 }}>
-      <Stack spacing={2}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6">{uiText('darkMinterConfiguration')}</Typography>
-          <Button
-            variant={editingConfiguration ? 'contained' : 'outlined'}
-            disabled={!configurationQuery.data || updateConfiguration.isPending}
-            onClick={toggleConfiguration}
-          >
-            {editingConfiguration ? t('common.cancel') : uiText('edit')}
-          </Button>
-        </Stack>
-        <Typography variant="body2" color="text.secondary">
-          {uiText('globalParameters')}
-        </Typography>
+    <Paper variant="outlined" sx={{
+      p: { xs: 2, sm: 3 },
+      '& .MuiInputBase-root': { fontSize: '0.875rem' },
+      '& .MuiInputBase-root.Mui-disabled': { bgcolor: 'grey.50' },
+      '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: 'currentColor', color: 'text.primary' },
+      '& .MuiInputLabel-root.Mui-disabled, & .MuiFormHelperText-root.Mui-disabled': { color: 'text.secondary' },
+      '& .MuiFormHelperText-root': { mx: 0, mt: 0.75 },
+      '& .MuiDivider-root': { borderColor: '#e1e8ed' },
+      '& .MuiAccordion-root:before': { display: 'none' },
+    }}>
+      <Stack spacing={2.5}>
+        <DarkSettingsHeading icon={<DnsOutlined />} title={uiText('darkMinterConfiguration')}
+          help={uiText('globalParameters')} action={controls('connection', uiText('darkMinterConfiguration'))} />
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           <TextField
             fullWidth
             label={uiText('minterUrl')}
             helperText={t('dark.minterUrlHelp')}
-            disabled={!editingConfiguration}
+            disabled={!editingConnection}
             value={field('client', 'baseUrl')}
             onChange={(e) => updateField('client', 'baseUrl', e.target.value)}
           />
@@ -88,14 +116,14 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
             select
             label={uiText('darkAuthMode')}
             value={configuration.client?.authentication?.mode ?? 'legacy'}
-            disabled={!editingConfiguration || Boolean(authentication.data?.credentialId)}
+            disabled={!editingConnection || Boolean(authentication.data?.credentialId)}
             onChange={(e) =>
               updateField('client', 'authentication', {
                 ...configuration.client?.authentication,
                 mode: e.target.value,
               })
             }
-            sx={{ minWidth: 240 }}
+            sx={{ minWidth: { md: 250 } }}
           >
             <MenuItem value="legacy">{uiText('darkAuthUnsigned')}</MenuItem>
             <MenuItem value="dark2">DARK2 / Ed25519</MenuItem>
@@ -107,13 +135,13 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
         {canOperate && (
           <DarkAuthenticationPanel
             client={client}
-            configurationEditing={editingConfiguration}
+            configurationEditing={editingConnection}
             authorityField={
               <TextField
                 fullWidth
                 label={uiText('authorityId')}
                 helperText={uiText('darkAuthorityHelp')}
-                disabled={!editingConfiguration}
+                disabled={!editingConnection}
                 value={field('client', 'authorityId')}
                 onChange={(e) => updateField('client', 'authorityId', e.target.value)}
               />
@@ -126,43 +154,29 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
           </Typography>
         )}
         {canOperate && (
-          <Stack spacing={2}>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-              {Object.entries(l1Formats).map(([schema, format]) => (
-                <DarkL1TransformerSelect
-                  key={schema}
-                  client={client}
-                  format={format}
-                  defaultSchema={configuration.stage?.l1TransformerId == null ? schema : undefined}
-                  help=""
-                  editing={editingConfiguration}
-                  value={configuration.stage?.l1TransformersBySchema?.[schema] ?? null}
-                  onChange={(id) => {
-                    const assignments = { ...configuration.stage?.l1TransformersBySchema }
-                    if (id == null) delete assignments[schema]
-                    else assignments[schema] = id
-                    updateField('stage', 'l1TransformersBySchema', assignments)
-                  }}
-                />
-              ))}
-            </Stack>
-            <DarkL1TransformerSelect
-              client={client}
-              value={configuration.stage?.l1TransformerId ?? null}
-              editing={editingConfiguration}
-              onChange={(id) => updateField('stage', 'l1TransformerId', id)}
-            />
-          </Stack>
+          <DarkMetadataSettings key={String(active === 'l1')} client={client} stage={configuration.stage ?? {}}
+            editing={active === 'l1'} editingL2={active === 'l2'}
+            l1Actions={controls('l1', uiText('darkMapping'))} l2Actions={controls('l2', uiText('darkL2Output'))}
+            update={(key, value) => updateField('stage', key, value)} />
         )}
-        <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider' }}>
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="body2">{uiText('darkAdvancedConfiguration')}</Typography>
+        <Accordion disableGutters elevation={0}
+          sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+          <AccordionSummary disabled={editingAdvanced} expandIcon={<ExpandMoreIcon />}>
+            <TuneOutlined color="primary" sx={{ fontSize: 21, mr: 1, alignSelf: 'center' }} />
+            <Typography component="span" variant="h6" sx={{ fontSize: '1.125rem' }}>{uiText('darkAdvancedConfiguration')}</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Stack spacing={2}>
+              <Stack direction="row" justifyContent="flex-end">
+                {controls('advanced', uiText('darkAdvancedConfiguration'))}
+              </Stack>
+              {canOperate && (
+                <DarkL1TransformerSelect client={client} value={configuration.stage?.l1TransformerId ?? null}
+                  editing={editingAdvanced} onChange={(id) => updateField('stage', 'l1TransformerId', id)} />
+              )}
               <TextField
                 label={uiText('authorityHeader')}
-                disabled={!editingConfiguration}
+                disabled={!editingAdvanced}
                 value={field('client', 'authHeaderName')}
                 onChange={(e) => updateField('client', 'authHeaderName', e.target.value)}
               />
@@ -170,7 +184,7 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
                 <TextField
                   type="number"
                   label={uiText('retries')}
-                  disabled={!editingConfiguration}
+                  disabled={!editingAdvanced}
                   value={field('client', 'maxRetries')}
                   onChange={(e) => updateField('client', 'maxRetries', Number(e.target.value))}
                 />
@@ -178,7 +192,7 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
                   fullWidth
                   label={uiText('backoff')}
                   helperText={t('ui.darkBackoffHelp')}
-                  disabled={!editingConfiguration}
+                  disabled={!editingAdvanced}
                   value={backoffSeconds.join(', ')}
                   onChange={(e) =>
                     updateField(
@@ -193,8 +207,7 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
                 />
                 <TextField
                   label={uiText('mediaType')}
-                  helperText={uiText('darkOriginalSchema')}
-                  disabled={!editingConfiguration}
+                  disabled={!editingAdvanced}
                   value={field('stage', 'metadataMediaType')}
                   onChange={(e) => updateField('stage', 'metadataMediaType', e.target.value)}
                 />
@@ -203,28 +216,28 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
                 <TextField
                   type="number"
                   label={uiText('stagePageSize')}
-                  disabled={!editingConfiguration}
+                  disabled={!editingAdvanced}
                   value={field('stage', 'pageSize')}
                   onChange={(e) => updateField('stage', 'pageSize', Number(e.target.value))}
                 />
                 <TextField
                   type="number"
                   label={uiText('maxPages')}
-                  disabled={!editingConfiguration}
+                  disabled={!editingAdvanced}
                   value={field('stage', 'maxPagesPerRun')}
                   onChange={(e) => updateField('stage', 'maxPagesPerRun', Number(e.target.value))}
                 />
                 <TextField
                   type="number"
                   label={uiText('reserveBatchSize')}
-                  disabled={!editingConfiguration}
+                  disabled={!editingAdvanced}
                   value={field('stage', 'reserveBatchSize')}
                   onChange={(e) => updateField('stage', 'reserveBatchSize', Number(e.target.value))}
                 />
                 <TextField
                   type="number"
                   label={uiText('reconcilePageSize')}
-                  disabled={!editingConfiguration}
+                  disabled={!editingAdvanced}
                   value={field('reconcile', 'pageSize')}
                   onChange={(e) => updateField('reconcile', 'pageSize', Number(e.target.value))}
                 />
@@ -232,17 +245,6 @@ export function DarkConfigurationPanel({ client }: { client: ApiClient }) {
             </Stack>
           </AccordionDetails>
         </Accordion>
-        {editingConfiguration && (
-          <Button
-            variant="contained"
-            sx={{ alignSelf: 'flex-start' }}
-            disabled={updateConfiguration.isPending}
-            onClick={() => updateConfiguration.mutate(configuration)}
-          >
-            {t('common.save')}
-          </Button>
-        )}
-        {updateConfiguration.isError && <Alert severity="error">{uiText('configurationSaveError')}</Alert>}
       </Stack>
     </Paper>
   )

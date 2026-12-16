@@ -477,9 +477,17 @@ export function DarkTrackingPanel({ client }: { client: ApiClient }) {
                 )}
                 {item.eligible && item.originalMetadata && (
                   <details>
-                    <summary>{uiText('darkL2Metadata')}</summary>
+                    <summary>{item.sourceXml ? uiText('darkConverted') : uiText('darkL2Metadata')} {item.metadataSchema}</summary>
                     <Box component="pre" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '45vh', overflow: 'auto' }}>
                       {item.originalMetadata}
+                    </Box>
+                  </details>
+                )}
+                {item.eligible && item.sourceXml && (
+                  <details>
+                    <summary>{uiText('darkSourceXml')} · {item.sourceSchema}</summary>
+                    <Box component="pre" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '45vh', overflow: 'auto' }}>
+                      {item.sourceXml}
                     </Box>
                   </details>
                 )}

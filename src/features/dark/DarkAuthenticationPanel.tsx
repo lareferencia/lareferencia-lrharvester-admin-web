@@ -1,3 +1,8 @@
+import KeyOutlined from '@mui/icons-material/KeyOutlined'
+import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined'
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined'
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined'
+import { DarkSettingsHeading } from './DarkSettingsHeading'
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Chip, Divider, Stack, TextField, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
@@ -34,30 +39,44 @@ export function DarkAuthenticationPanel({ client, configurationEditing, authorit
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   if (value.mode !== 'dark2') return <>{authorityField}</>
-  return <Stack spacing={2}>
+  return <Stack spacing={2.5}>
     <Divider />
-    <Stack direction="row" justifyContent="space-between" alignItems="center"><Typography variant="subtitle1" fontWeight={700}>{t('ui.darkPublicKeyStep')}</Typography><Chip size="small" label={t(`ui.${stateText}`)} color={value.registrationStatus === 'enabled' ? 'success' : value.registrationStatus === 'unavailable' ? 'error' : 'default'} /></Stack>
-    <Typography variant="body2" color="text.secondary">{t('ui.darkPublicKeyHelp')}</Typography>
+    <DarkSettingsHeading icon={<KeyOutlined />} title={t('ui.darkPublicKeyStep')} help={t('ui.darkPublicKeyHelp')}
+      action={<Chip size="small" label={t(`ui.${stateText}`)}
+        color={value.registrationStatus === 'enabled' ? 'success' : value.registrationStatus === 'unavailable' ? 'error' : 'default'} />} />
     {configurationEditing && <Alert severity="info">{t('ui.darkAuthSavedConfig')}</Alert>}
-    {value.publicKey && <>
-      <TextField multiline fullWidth label={t('ui.darkPublicKey')} value={value.publicKey} slotProps={{ input: { readOnly: true } }} />
-      <Stack direction="row" spacing={1}><Button onClick={() => copy.mutate()}>{t('ui.darkCopyKey')}</Button><Button onClick={download}>{t('ui.darkDownloadKey')}</Button></Stack>
+    <Stack spacing={1}>
+      {value.publicKey && <TextField multiline fullWidth label={t('ui.darkPublicKey')} value={value.publicKey}
+        slotProps={{ input: { readOnly: true, sx: { bgcolor: 'grey.50', fontFamily: 'monospace' } } }} />}
+      <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
+        {value.publicKey && <>
+          <Button startIcon={<ContentCopyOutlined />} onClick={() => copy.mutate()}>{t('ui.darkCopyKey')}</Button>
+          <Button startIcon={<DownloadOutlined />} onClick={download}>{t('ui.darkDownloadKey')}</Button>
+        </>}
+        <Button sx={{ ml: value.publicKey ? { md: 'auto' } : 0 }} variant="outlined" color={value.credentialId ? 'warning' : 'primary'} disabled={blocked || value.mode !== 'dark2'} onClick={() => { action.reset(); setConfirmation({ action: 'generate', value }) }}>{t(value.credentialId ? 'ui.darkRegenerateKeys' : 'ui.darkGenerateKeys')}</Button>
+      </Stack>
+      <Typography variant="body2" color="text.secondary">{t('ui.darkKeyStorageHelp')}</Typography>
       {copy.isSuccess && <Typography variant="caption" color="text.secondary">{t('ui.darkKeyCopied')}</Typography>}
       {copy.isError && <Alert severity="error">{t('ui.darkCopyError')}</Alert>}
-      <Accordion disableGutters elevation={0}><AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography variant="body2">{t('ui.darkKeyDetails')}</Typography></AccordionSummary><AccordionDetails><Stack spacing={1}><Typography variant="body2">{t('ui.darkPrivateKeyHelp')}</Typography><Typography variant="caption">{t('ui.darkKeyFingerprint')}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere', fontFamily: 'monospace' }}>{value.keyId}</Typography></Stack></AccordionDetails></Accordion>
-    </>}
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-      <Button variant="outlined" color={value.credentialId ? 'warning' : 'primary'} disabled={blocked || value.mode !== 'dark2'} onClick={() => { action.reset(); setConfirmation({ action: 'generate', value }) }}>{t(value.credentialId ? 'ui.darkRegenerateKeys' : 'ui.darkGenerateKeys')}</Button>
+      {value.publicKey && <Accordion disableGutters elevation={0}>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 0, minHeight: 36, '& .MuiAccordionSummary-content': { my: 0.75 } }}>
+          <Typography variant="body2" fontWeight={700} color="primary">{t('ui.darkKeyDetails')}</Typography>
+        </AccordionSummary>
+        <AccordionDetails sx={{ bgcolor: 'grey.50', borderRadius: 1, p: 2 }}>
+          <Stack spacing={1}>
+            <Typography variant="body2">{t('ui.darkPrivateKeyHelp')}</Typography>
+            <Typography variant="body2" fontWeight={700}>{t('ui.darkKeyFingerprint')}</Typography>
+            <Typography variant="body2" sx={{ overflowWrap: 'anywhere', fontFamily: 'monospace' }}>{value.keyId}</Typography>
+          </Stack>
+        </AccordionDetails>
+      </Accordion>}
     </Stack>
-    <Typography variant="caption" color="text.secondary">{t('ui.darkKeyStorageHelp')}</Typography>
     <Divider />
-    <Typography variant="subtitle1" fontWeight={700}>{t('ui.darkAuthorityStep')}</Typography>
+    <DarkSettingsHeading icon={<VerifiedUserOutlined />} title={t('ui.darkAuthorityStep')}
+      help={t('ui.darkKeyRegistrationHelp')} />
     {authorityField}
     {!authorityField && <Typography variant="body2">{t('ui.authorityId')}: {value.authorityId || '—'}</Typography>}
-    <Typography variant="body2" color="text.secondary">{t('ui.darkKeyRegistrationHelp')}</Typography>
-    <Stack direction="row">
-      {value.credentialId && value.registrationStatus === 'pending_registration' && <Button variant="contained" disabled={blocked || !value.publicKey || !value.keyId || !value.authorityId?.trim() || !value.baseUrl} onClick={() => { action.reset(); setConfirmation({ action: 'resume', value }) }}>{t('ui.darkResume')}</Button>}
-    </Stack>
+    {value.credentialId && value.registrationStatus === 'pending_registration' && <Button sx={{ alignSelf: 'flex-start' }} variant="contained" disabled={blocked || !value.publicKey || !value.keyId || !value.authorityId?.trim() || !value.baseUrl} onClick={() => { action.reset(); setConfirmation({ action: 'resume', value }) }}>{t('ui.darkResume')}</Button>}
     {(action.isError && !confirmation) && <Alert severity="error">{t(authenticationErrorKey(action.error))}</Alert>}
     <Dialog open={Boolean(confirmation)} onClose={() => { if (!action.isPending) setConfirmation(null) }} fullWidth maxWidth="sm">
       <DialogTitle>{t(confirmation?.action === 'resume' ? 'ui.darkResume' : confirmation?.value.credentialId ? 'ui.darkRegenerateKeys' : 'ui.darkGenerateKeys')}</DialogTitle>

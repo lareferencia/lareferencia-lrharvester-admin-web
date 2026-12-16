@@ -262,6 +262,7 @@ export class ApiClient {
   darkAuthentication() { return this.request<DarkAuthentication>('/dark/authentication') }
   generateDarkCredentials(expectedCredentialId: string | null) { return this.request<DarkAuthentication>('/dark/authentication/credentials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed: true, expectedCredentialId }) }) }
   resumeDarkAuthentication(value: DarkAuthentication) { return this.request<DarkAuthentication>(`/dark/authentication/credentials/${encodeURIComponent(value.credentialId!)}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed: true, keyId: value.keyId, authorityId: value.authorityId, baseUrl: value.baseUrl }) }) }
+  darkMetadataOptions() { return this.request<import('./types').DarkMetadataOptions>('/dark/metadata-options') }
   darkConfiguration() { return this.request<DarkConfiguration>('/dark/configuration') }
   updateDarkConfiguration(configuration: Record<string, unknown>) { return this.request<DarkConfiguration>('/dark/configuration', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ configuration }) }) }
   command(id: number, command: CommandType | CommandRequest): Promise<CommandReceipt> {
