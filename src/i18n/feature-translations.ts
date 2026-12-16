@@ -61,6 +61,10 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Indexar historial"
       }
     },
+    "workerErrors": {
+      "SOLR_COLLECTION_SHARED": "Esta colección de Solr ya está en uso. Elegí otra para mantener separados los índices.",
+      "SOLR_COLLECTION_URL_INVALID": "Ingresá la URL completa de una colección de Solr (HTTP o HTTPS)."
+    },
     "schemaFields": {
       "FORCE_FULL_HARVESTING": "Forzar cosecha completa",
       "DETAILED_DIAGNOSE": "Activar diagnóstico detallado (ocurrencias)",
@@ -80,6 +84,8 @@ export const featureTranslations = {
       "INDEX_FULL_REHISTORIC": "Reindexar historial completo",
       "fetchIdentifyParameters": "Consultar parámetros Identify antes de cosechar",
       "solrUrl": "URL de Solr",
+      "filterExpression": "Filtro de metadatos XOAI (opcional)",
+      "filterExpressionHelp": "Usá == para texto exacto, =% para expresiones regulares y AND, OR o NOT para combinar condiciones. Ejemplo: dc.type.driver=='info:eu-repo/semantics/masterThesis'. Si lo dejás vacío, se indexan todos los registros válidos.",
       "indexDeletedRecords": "Indexar registros eliminados",
       "indexNetworkAttributes": "Indexar atributos de la fuente",
       "maxMetadataEntries": "Máximo de entradas de metadatos a inspeccionar",
@@ -198,6 +204,7 @@ export const featureTranslations = {
       "elasticIndexerWorker": "Indexación Elasticsearch",
       "elasticDeleteWorker": "Eliminación del índice Elasticsearch",
       "thesisIndexerWorker": "Indexación de tesis",
+      "thesisIndexer": "Indexación de tesis",
       "thesisDeleteWorker": "Eliminación del índice de tesis",
       "historicWorker": "Procesamiento del historial",
       "historicSolrWorker": "Indexación del historial en Solr",
@@ -279,6 +286,10 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Index history"
       }
     },
+    "workerErrors": {
+      "SOLR_COLLECTION_SHARED": "This Solr collection is already in use. Choose another collection to keep the indexes separate.",
+      "SOLR_COLLECTION_URL_INVALID": "Enter the complete HTTP or HTTPS URL of a Solr collection."
+    },
     "schemaFields": {
       "FORCE_FULL_HARVESTING": "Force full harvest",
       "DETAILED_DIAGNOSE": "Enable detailed diagnostics (occurrences)",
@@ -298,6 +309,8 @@ export const featureTranslations = {
       "INDEX_FULL_REHISTORIC": "Reindex complete history",
       "fetchIdentifyParameters": "Fetch Identify parameters before harvesting",
       "solrUrl": "Solr URL",
+      "filterExpression": "XOAI metadata filter (optional)",
+      "filterExpressionHelp": "Use == for exact text, =% for regular expressions and AND, OR or NOT to combine conditions. Example: dc.type.driver=='info:eu-repo/semantics/masterThesis'. Leave blank to index all valid records.",
       "indexDeletedRecords": "Index deleted records",
       "indexNetworkAttributes": "Index source attributes",
       "maxMetadataEntries": "Maximum metadata entries to inspect",
@@ -416,6 +429,7 @@ export const featureTranslations = {
       "elasticIndexerWorker": "Elasticsearch indexing",
       "elasticDeleteWorker": "Elasticsearch index removal",
       "thesisIndexerWorker": "Thesis indexing",
+      "thesisIndexer": "Thesis indexing",
       "thesisDeleteWorker": "Thesis index removal",
       "historicWorker": "History processing",
       "historicSolrWorker": "Solr history indexing",
@@ -497,6 +511,10 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Indexar histórico"
       }
     },
+    "workerErrors": {
+      "SOLR_COLLECTION_SHARED": "Esta coleção do Solr já está a ser utilizada. Selecione outra para manter os índices separados.",
+      "SOLR_COLLECTION_URL_INVALID": "Introduza o URL completo de uma coleção do Solr (HTTP ou HTTPS)."
+    },
     "schemaFields": {
       "FORCE_FULL_HARVESTING": "Forçar coleta completa",
       "DETAILED_DIAGNOSE": "Ativar diagnóstico detalhado (ocorrências)",
@@ -516,6 +534,8 @@ export const featureTranslations = {
       "INDEX_FULL_REHISTORIC": "Reindexar histórico completo",
       "fetchIdentifyParameters": "Consultar parâmetros Identify antes da coleta",
       "solrUrl": "URL do Solr",
+      "filterExpression": "Filtro de metadados XOAI (opcional)",
+      "filterExpressionHelp": "Use == para texto exato, =% para expressões regulares e AND, OR ou NOT para combinar condições. Exemplo: dc.type.driver=='info:eu-repo/semantics/masterThesis'. Deixe em branco para indexar todos os registos válidos.",
       "indexDeletedRecords": "Indexar registros excluídos",
       "indexNetworkAttributes": "Indexar atributos da fonte",
       "maxMetadataEntries": "Máximo de entradas de metadados a inspecionar",
@@ -634,6 +654,7 @@ export const featureTranslations = {
       "elasticIndexerWorker": "Indexação Elasticsearch",
       "elasticDeleteWorker": "Remoção do índice Elasticsearch",
       "thesisIndexerWorker": "Indexação de teses",
+      "thesisIndexer": "Indexação de teses",
       "thesisDeleteWorker": "Remoção do índice de teses",
       "historicWorker": "Processamento do histórico",
       "historicSolrWorker": "Indexação do histórico no Solr",

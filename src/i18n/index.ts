@@ -106,7 +106,7 @@ for (const language of ['es', 'en', 'pt'] as const) {
 }
 
 for (const language of ['es', 'en', 'pt'] as const) {
-  Object.assign(resources[language].translation, { resourceLinks: resourceLinkTranslations[language], darkEvaluation: darkEvaluation[language], darkTracking: darkTracking[language], ui: uiTranslations[language], form: formTranslations[language], schemaFields: featureTranslations[language].schemaFields, profileFields: featureTranslations[language].profileFields, profileNames: featureTranslations[language].profileNames, profileOptions: featureTranslations[language].profileOptions })
+  Object.assign(resources[language].translation, { resourceLinks: resourceLinkTranslations[language], darkEvaluation: darkEvaluation[language], darkTracking: darkTracking[language], ui: uiTranslations[language], form: formTranslations[language], workerErrors: featureTranslations[language].workerErrors, schemaFields: featureTranslations[language].schemaFields, profileFields: featureTranslations[language].profileFields, profileNames: featureTranslations[language].profileNames, profileOptions: featureTranslations[language].profileOptions })
   Object.assign(resources[language].translation.actions.workerNames, featureTranslations[language].workerNames)
   Object.assign(resources[language].translation.users, featureTranslations[language].users)
   Object.assign(resources[language].translation.networks.actionNames, featureTranslations[language].networks.actionNames)

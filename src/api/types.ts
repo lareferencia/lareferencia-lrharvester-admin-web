@@ -146,7 +146,7 @@ export type ApiProblem = { status?: number; title?: string; detail?: string; cod
 export type ApplicationActionState = 'ENABLED' | 'DISABLED' | 'UNAVAILABLE' | 'INVALID_CONFIGURATION'
 export type ApplicationAction = {
   id: number; engineType: 'legacy' | 'flowable'; actionKey: string; state: ApplicationActionState
-  order?: number | null; enabled: boolean; available: boolean; definition: { name?: string; description?: string; incremental?: boolean; schedulable?: boolean; workers?: string[] }
+  order?: number | null; enabled: boolean; available: boolean; definition: { name?: string; description?: string; incremental?: boolean; schedulable?: boolean; workers?: string[]; workerKeys?: string[] }
   configuration: Record<string, unknown>; schema: Record<string, unknown>; uiSchema: Record<string, unknown>
   problems: string[]; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null
 }
