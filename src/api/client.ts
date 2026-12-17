@@ -219,6 +219,9 @@ export class ApiClient {
     })
   }
   workerConfigurations() { return this.request<WorkerConfiguration[]>('/worker-configurations') }
+  deleteWorkerConfiguration(workerKey: string) {
+    return this.request<void>(`/worker-configurations/${encodeURIComponent(workerKey)}`, { method: 'DELETE' })
+  }
   updateWorkerConfiguration(workerKey: string, configuration: Record<string, unknown>) { return this.request<WorkerConfiguration>(`/worker-configurations/${encodeURIComponent(workerKey)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ configuration }) }) }
   networkActions(id: number) { return this.request<NetworkActionConfiguration[]>(`/networks/${id}/actions`) }
   updateNetworkAction(id: number, actionKey: string, request: Pick<NetworkActionConfiguration, 'enabled' | 'scheduleEnabled' | 'configuration'>) {

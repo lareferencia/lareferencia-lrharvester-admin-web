@@ -1,6 +1,7 @@
 import { actionLabel } from './action-label'
 import { IndexingProfiles, WorkerConfigurationDialog, type WorkerEditor } from './IndexingProfiles'
 import { uiText } from '../../i18n'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import SettingsIcon from '@mui/icons-material/Settings'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
@@ -67,10 +68,83 @@ export function ApplicationActionsPage({ client }: { client: ApiClient }) {
     {created && <Alert severity="success" onClose={() => setCreated('')}>{t('indexProfiles.created', { name: created })}</Alert>}
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}><TextField label={t('common.search')} value={search} onChange={event => setSearch(event.target.value)} fullWidth /><TextField select label={t('common.state')} value={state} onChange={event => setState(event.target.value)} sx={{ minWidth: 220 }}><MenuItem value="ALL">{t('common.all')}</MenuItem>{(['ENABLED', 'DISABLED', 'UNAVAILABLE', 'INVALID_CONFIGURATION'] as ApplicationActionState[]).map(key => <MenuItem key={key} value={key}>{stateLabel(key)}</MenuItem>)}</TextField></Stack>
     <Paper variant="outlined"><Table><TableHead><TableRow><TableCell width={110}>{uiText('order')}</TableCell><TableCell>{t('common.action')}</TableCell><TableCell>{t('actions.key')}</TableCell><TableCell>{t('actions.workers')}</TableCell><TableCell>{t('common.state')}</TableCell><TableCell>{t('actions.lastSeen')}</TableCell><TableCell align="right">{t('actions.enabled')}</TableCell></TableRow></TableHead><TableBody>{filtered.map(action => { const position = (query.data || []).findIndex(item => item.actionKey === action.actionKey); const displayOrder = action.order ?? position; return <TableRow key={action.actionKey}><TableCell><Stack direction="row" alignItems="center" spacing={.25}><Typography variant="body2" fontWeight={700}>{displayOrder >= 0 ? displayOrder + 1 : '—'}</Typography><Tooltip title={uiText('moveUp')}><span><IconButton size="small" disabled={!canEdit || move.isPending || position <= 0} onClick={() => move.mutate({ action, direction: 'UP' })}><ArrowUpwardIcon fontSize="inherit" /></IconButton></span></Tooltip><Tooltip title={uiText('moveDown')}><span><IconButton size="small" disabled={!canEdit || move.isPending || position < 0 || position === (query.data || []).length - 1} onClick={() => move.mutate({ action, direction: 'DOWN' })}><ArrowDownwardIcon fontSize="inherit" /></IconButton></span></Tooltip></Stack></TableCell><TableCell><Typography fontWeight={600}>{actionLabel(t, action.actionKey, action.definition)}</Typography></TableCell><TableCell><code>{action.actionKey}</code></TableCell><TableCell>{(action.definition.workerKeys ?? action.definition.workers ?? []).map(worker => <Typography key={worker} variant="body2">{t(`actions.workerNames.${worker}`, { defaultValue: worker })}</Typography>)}</TableCell><TableCell><Chip size="small" label={stateLabel(action.state)} color={stateColor[action.state]} /></TableCell><TableCell>{formatDate(action.lastSeenAt, i18n.language)}</TableCell><TableCell align="right"><FormControlLabel label="" control={<Switch checked={action.enabled} disabled={!canEdit || !action.available || update.isPending} onChange={event => void toggle(action, event.target.checked)} />} /></TableCell></TableRow> })}</TableBody></Table></Paper>
-    <Box><Typography variant="h5" gutterBottom>{t('actions.workerConfigs')}</Typography><Typography color="text.secondary" sx={{ mb: 1 }}>{t('actions.workerDescription')}</Typography><Paper variant="outlined"><Table><TableHead><TableRow><TableCell>{t('common.worker')}</TableCell><TableCell>{t('actions.bean')}</TableCell><TableCell>{t('actions.lastSeen')}</TableCell><TableCell align="right">{t('common.configuration')}</TableCell></TableRow></TableHead><TableBody>{otherWorkers.map(worker => <TableRow key={worker.workerKey}><TableCell><Typography fontWeight={600}>{t(`actions.workerNames.${worker.workerKey}`, { defaultValue: worker.workerKey })}</Typography>{!worker.available && <Chip size="small" label={t('common.unavailable')} color="warning" />}</TableCell><TableCell><code>{worker.definition.beanName || '—'}</code></TableCell><TableCell>{formatDate(worker.lastSeenAt, i18n.language)}</TableCell><TableCell align="right"><Button size="small" startIcon={<SettingsIcon />} disabled={!worker.available} onClick={() => openEditor({ worker, mode: 'edit' })}>{t('common.parameters')}</Button></TableCell></TableRow>)}</TableBody></Table></Paper>{workers.isError && <Alert severity="error" sx={{ mt: 1 }}>{t('actions.workerLoadError')}</Alert>}</Box>
+    <Box>
+      <Typography variant="h5" gutterBottom>{t('actions.workerConfigs')}</Typography>
+      <Typography color="text.secondary" sx={{ mb: 1 }}>{t('actions.workerDescription')}</Typography>
+      <Paper variant="outlined">
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>{t('common.worker')}</TableCell>
+              <TableCell>{t('actions.bean')}</TableCell>
+              <TableCell>{t('actions.lastSeen')}</TableCell>
+              <TableCell align="right">{t('common.configuration')}</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {otherWorkers.map(worker => (
+              <TableRow key={worker.workerKey}>
+                <TableCell>
+                  <Typography fontWeight={600}>{t(`actions.workerNames.${worker.workerKey}`, { defaultValue: worker.workerKey })}</Typography>
+                  {!worker.available && <Chip size="small" label={t('common.unavailable')} color="warning" />}
+                </TableCell>
+                <TableCell><code>{worker.definition.beanName || '—'}</code></TableCell>
+                <TableCell>{formatDate(worker.lastSeenAt, i18n.language)}</TableCell>
+                <TableCell align="right">
+                  {canEdit && worker.available === false && !worker.definition.profile
+                    ? <RemoveWorkerConfiguration client={client} workerKey={worker.workerKey} />
+                    : <Button size="small" startIcon={<SettingsIcon />} disabled={!worker.available}
+                        onClick={() => openEditor({ worker, mode: 'edit' })}>{t('common.parameters')}</Button>}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Paper>
+      {workers.isError && <Alert severity="error" sx={{ mt: 1 }}>{t('actions.workerLoadError')}</Alert>}
+    </Box>
     <Dialog open={Boolean(confirm)} onClose={() => setConfirm(null)} maxWidth="sm" fullWidth><DialogTitle>{uiText('disable')} {confirm?.action.actionKey}</DialogTitle><DialogContent><Alert severity="warning" sx={{ mb: 2 }}>{uiText('disableWarning')}</Alert><Typography>{t('actions.affected', { networks: confirm?.usage.networkCount || 0, schedules: confirm?.usage.scheduleCount || 0 })}</Typography>{confirm?.usage.networks.map(network => <Typography key={network.id} variant="body2">• {network.acronym}: {network.relations.join(', ')}</Typography>)}</DialogContent><DialogActions><Button onClick={() => setConfirm(null)}>{uiText('cancel')}</Button><Button color="error" variant="contained" onClick={() => confirm && update.mutate({ action: confirm.action, enabled: false, configuration: confirm.action.configuration })}>{uiText('disable')}</Button></DialogActions></Dialog>
     {editing && <WorkerConfigurationDialog editor={editing} error={updateWorker.error} canEdit={canEdit} saving={updateWorker.isPending} onClose={() => setEditing(null)} onSave={draft => updateWorker.mutate({ editor: editing, draft })} />}
   </Stack>
 }
 
 function formatDate(value: string | null, locale: string) { return value ? new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—' }
+
+function RemoveWorkerConfiguration({ client, workerKey }: { client: ApiClient; workerKey: string }) {
+  const { t } = useTranslation()
+  const cache = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const removal = useMutation({
+    mutationFn: () => client.deleteWorkerConfiguration(workerKey),
+    onSuccess: () => {
+      setOpen(false)
+      cache.invalidateQueries({ queryKey: queryKeys.workerConfigurations })
+    },
+  })
+  const close = () => {
+    if (removal.isPending) return
+    setOpen(false)
+    if (removal.isError) cache.invalidateQueries({ queryKey: queryKeys.workerConfigurations })
+    removal.reset()
+  }
+  const label = t('workerRemoval.label', { worker: workerKey })
+  return <>
+    <Tooltip title={label}>
+      <IconButton size="small" color="error" aria-label={label} onClick={() => setOpen(true)}>
+        <DeleteOutlineIcon />
+      </IconButton>
+    </Tooltip>
+    <Dialog open={open} onClose={close} maxWidth="sm">
+      <DialogTitle>{t('workerRemoval.title')}</DialogTitle>
+      <DialogContent>
+        <Typography>{t('workerRemoval.description', { worker: workerKey })}</Typography>
+        {removal.isError && <Alert severity="error" sx={{ mt: 2 }}>{t('workerRemoval.error')}</Alert>}
+      </DialogContent>
+      <DialogActions>
+        <Button autoFocus disabled={removal.isPending} onClick={close}>{t('common.cancel')}</Button>
+        <Button color="error" variant="contained" disabled={removal.isPending || removal.isError}
+          onClick={() => removal.mutate()}>{t('workerRemoval.confirm')}</Button>
+      </DialogActions>
+    </Dialog>
+  </>
+}

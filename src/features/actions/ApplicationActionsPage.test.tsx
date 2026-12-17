@@ -120,3 +120,30 @@ it('renames the custom profile with a fixed identifier and translates the action
   await waitFor(() => expect(saveIndexingProfile).toHaveBeenCalledWith(
     { identifier: 'articles', name: 'Revistas', configuration }, 'articlesIndexer'))
 })
+
+it('requires confirmation to delete only an unavailable worker and refreshes the list', async () => {
+  await i18n.changeLanguage('es')
+  const active = { workerKey: 'harvestingWorker', available: true, definition: {} }
+  const obsolete = { workerKey: 'frontendDeleteWorker', available: false, definition: {} }
+  const profile = { workerKey: 'articlesIndexer', engineType: 'legacy', available: false,
+    definition: { profile: { type: 'SOLR_INDEX', origin: 'ADMIN', name: 'Articles' } },
+    configuration: {}, schema: { properties: {} } }
+  const workerConfigurations = vi.fn().mockResolvedValueOnce([active, obsolete, profile])
+    .mockResolvedValue([active, profile])
+  const deleteWorkerConfiguration = vi.fn().mockResolvedValue(undefined)
+  const client = { applicationActions: async () => [], workerConfigurations, deleteWorkerConfiguration } as unknown as ApiClient
+  render(<QueryClientProvider client={new QueryClient()}><ApplicationActionsPage client={client} /></QueryClientProvider>)
+  const remove = await screen.findByRole('button', { name: 'Eliminar configuración de frontendDeleteWorker' })
+  expect(screen.getAllByRole('button', { name: /Eliminar configuración de/ })).toHaveLength(1)
+  fireEvent.click(remove)
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByText(/parámetros guardados de frontendDeleteWorker/)).toBeInTheDocument()
+  fireEvent.click(dialog.getByRole('button', { name: i18n.t('common.cancel') }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(deleteWorkerConfiguration).not.toHaveBeenCalled()
+  fireEvent.click(remove)
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Eliminar configuración' }))
+  await waitFor(() => expect(remove).not.toBeInTheDocument())
+  expect(deleteWorkerConfiguration).toHaveBeenCalledExactlyOnceWith('frontendDeleteWorker')
+  expect(workerConfigurations).toHaveBeenCalledTimes(2)
+})

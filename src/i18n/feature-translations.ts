@@ -61,6 +61,13 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Indexar historial"
       }
     },
+    "workerRemoval": {
+      "label": "Eliminar configuración de {{worker}}",
+      "title": "Eliminar configuración obsoleta",
+      "description": "Se eliminarán los parámetros guardados de {{worker}}. Si vuelve a estar disponible, usará los valores de la acción o, en su defecto, los predeterminados. No se eliminarán registros ni documentos de Solr.",
+      "confirm": "Eliminar configuración",
+      "error": "No se pudo eliminar la configuración. Al cerrar se actualizará la lista de workers."
+    },
     "indexProfiles": {
       "title": "Perfiles de indexación",
       "INDEX": "Indexar · {{name}}",
@@ -303,6 +310,13 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Index history"
       }
     },
+    "workerRemoval": {
+      "label": "Delete configuration for {{worker}}",
+      "title": "Delete obsolete configuration",
+      "description": "The saved settings for {{worker}} will be deleted. If the worker becomes available again, it will use the action settings or the defaults if none are specified. No records or Solr documents will be deleted.",
+      "confirm": "Delete configuration",
+      "error": "Could not delete the configuration. The worker list will refresh when you close this dialog."
+    },
     "indexProfiles": {
       "title": "Indexing profiles",
       "INDEX": "Index · {{name}}",
@@ -544,6 +558,13 @@ export const featureTranslations = {
         "HISTORIC_FULL_REINDEXING_ACTION": "Reindexar histórico completo",
         "HISTORIC_INDEXING_ACTION": "Indexar histórico"
       }
+    },
+    "workerRemoval": {
+      "label": "Eliminar a configuração de {{worker}}",
+      "title": "Eliminar configuração obsoleta",
+      "description": "Os parâmetros guardados de {{worker}} serão eliminados. Se o worker voltar a estar disponível, utilizará os valores da ação ou, na sua ausência, os valores predefinidos. Os registos e os documentos do Solr serão mantidos.",
+      "confirm": "Eliminar configuração",
+      "error": "Não foi possível eliminar a configuração. A lista de workers será atualizada ao fechar esta janela."
     },
     "indexProfiles": {
       "title": "Perfis de indexação",
