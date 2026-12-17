@@ -71,7 +71,7 @@ export type XPathEvaluation = {
   sample: string[]
 }
 export type EnrichmentDecision = {
-  anchor: string; destinations: string[]; outcome: 'added' | 'present' | 'filtered' | 'missing'
+  anchor: string; value?: string | null; destinations: string[]; outcome: 'added' | 'present' | 'filtered' | 'missing'
   checks: { property: string; operator: string; expected: unknown; observed: unknown; passed: boolean }[]
 }
 export type RulePreviewResult =

@@ -39,7 +39,7 @@ function suggestionsUi(uiSchema: UiSchema, files: string[]): UiSchema {
           ...base,
           producer: { ...base.producer, ...suggestion(catalog.map(row => row.producer)) },
           source: { ...base.source, ...suggestion(targets.map(row => row.target)) },
-          property: { ...base.property, ...suggestion(['value', ...properties]) },
+          'ui:options': { ...base['ui:options'], detected: properties },
           condition: { ...base.condition, property: { ...base.condition?.property, ...suggestion(properties) } },
         }
       },

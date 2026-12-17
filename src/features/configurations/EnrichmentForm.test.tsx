@@ -26,7 +26,6 @@ const type: RuleType = {
         properties: {
           producer: { type: 'string', title: 'Productor' },
           source: { type: 'string', title: 'Campo de origen' },
-          property: { type: 'string', title: 'Propiedad', default: 'value' },
           destination: { type: 'string', title: 'Destino XOAI' },
           condition: { type: 'object', title: 'Condición numérica', required: ['property', 'operator', 'threshold'],
             properties: {
@@ -57,7 +56,7 @@ function editor(configuration: Record<string, unknown>, client = { enrichmentRef
 it.each([['rights', 'dc.rights.license_l2', 'jurisdiction', 'CO'], ['ford', 'dc.subject.ford_field', 'advantage', '0.4525']])(
   'uses a reference network for %s field suggestions', async (producer, target, property, example) => {
     await i18n.changeLanguage('es')
-    const config = { filename: 'qa.sqlite', fields: [{ producer, source: target, property: 'value' }] }
+    const config = { filename: 'qa.sqlite', fields: [{ producer, source: target }] }
     const client = {
       enrichmentReferences: async () => [{ id: 33, acronym: 'AREANDINA', files: ['qa.sqlite'] }],
       enrichmentProperties: async () => [{ producer, target, property, example }],
@@ -65,12 +64,13 @@ it.each([['rights', 'dc.rights.license_l2', 'jurisdiction', 'CO'], ['ford', 'dc.
     const save = editor(config, client)
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /Red de referencia/ }))
     fireEvent.click(await screen.findByRole('option', { name: 'AREANDINA' }))
-    const input = screen.getByRole('combobox', { name: 'Propiedad' })
-    input.focus()
-    fireEvent.mouseDown(input)
-    fireEvent.click(await screen.findByRole('option', { name: property }))
+    expect(await screen.findByText(property)).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: 'Propiedad' })).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: /Solo para pruebas/ })).toBeInTheDocument()
+    const destination = screen.getByRole('textbox', { name: 'Destino XOAI' })
+    fireEvent.change(destination, { target: { value: 'dc.subject.prd_test' } })
     expect(JSON.parse(JSON.stringify(save.mock.lastCall?.[0]))).toEqual({
-      filename: 'qa.sqlite', fields: [{ producer, source: target, property }],
+      filename: 'qa.sqlite', fields: [{ producer, source: target, destination: 'dc.subject.prd_test' }],
     })
   },
 )
@@ -78,7 +78,7 @@ it.each([['rights', 'dc.rights.license_l2', 'jurisdiction', 'CO'], ['ford', 'dc.
 it('edits the predicted area threshold in its row and preserves the other fields', async () => {
   await i18n.changeLanguage('es')
   const target = 'dc.subject.ford_predicted_area'
-  const field = { producer: 'ford', source: 'dc.subject.ford_parent_area', property: 'value' }
+  const field = { producer: 'ford', source: 'dc.subject.ford_parent_area' }
   const area = {producer:'ford', source:target, condition:{property:'probability', operator:'gte', threshold:0.7}}
   const config = { filename:'enrichments.sqlite', fields:[field,area] }
   const save = editor(config)
