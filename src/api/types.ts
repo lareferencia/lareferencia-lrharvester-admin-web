@@ -155,7 +155,7 @@ export type ApplicationActionUsage = { used: boolean; networkCount: number; sche
 export type ApplicationActionRefresh = { engineType: string; bootstrap: boolean; created: number; updated: number; unavailable: number; conflicts: string[] }
 export type IndexingProfileDraft = { identifier: string; name: string; configuration: Record<string, unknown> }
 export type IndexingProfile = { type: 'SOLR_INDEX'; origin: 'SYSTEM' | 'ADMIN'; identifier?: string; name?: string }
-export type WorkerConfiguration = { id: number; engineType: 'legacy' | 'flowable'; workerKey: string; available: boolean; definition: { key?: string; beanName?: string; profile?: IndexingProfile }; configuration: Record<string, unknown>; schema: Record<string, unknown>; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null }
+export type WorkerConfiguration = { id: number; engineType: 'legacy' | 'flowable'; workerKey: string; available: boolean; definition: { key?: string; beanName?: string; profile?: IndexingProfile; copyProperties?: Record<string, { title?: string; default?: unknown }> }; configuration: Record<string, unknown>; schema: Record<string, unknown>; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null }
 export type DarkSummary = { total: number; states: Array<{ state: string; count: number }>; naans: Array<{ arkNaan: string; total: number }>; naanStates?: Array<{ arkNaan: string; state: string; count: number }> }
 export type DarkMetadataOptions = {
   templates: Record<string, ConfigurationExport>

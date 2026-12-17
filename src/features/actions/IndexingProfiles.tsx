@@ -73,7 +73,12 @@ export function WorkerConfigurationDialog({ editor, error, canEdit, saving, onCl
   const validId = /^[a-z][a-z0-9_]{0,39}$/.test(identifier)
   const invalid = custom && (!validId || !name.trim() || !String(configuration.solrUrl ?? '').trim())
   const hasSchema = Boolean(worker.schema.properties && Object.keys(worker.schema.properties as object).length)
-  const properties = Object.entries(worker.schema.properties || {}).map(([key, field]) => {
+  // Extra fields belong to the new profile, never to the source worker.
+  const fields = {
+    ...((worker.schema.properties ?? {}) as Record<string, { title?: string; default?: unknown }>),
+    ...(creating ? worker.definition.copyProperties : {}),
+  }
+  const properties = Object.entries(fields).map(([key, field]) => {
     const title = t(`actions.workerProperties.${worker.workerKey}.${key}`, { defaultValue: field.title || key })
     const property = { ...field, title }
     // Clearing the destination must not restore the system collection through the form defaults.

@@ -46,27 +46,34 @@ it('edits the thesis profile separately from the shared worker and keeps rejecte
 
 it.each(['create', 'duplicate'] as const)('starts an independent profile using %s', async mode => {
   await i18n.changeLanguage('es')
-  const configuration = { solrUrl: 'http://solr/solr/biblio', filterExpression: "dc.type.driver=='article'", serialLaneId: 7 }
+  const configuration = { solrUrl: 'http://solr/solr/biblio', serialLaneId: 7 }
   const saveIndexingProfile = vi.fn().mockRejectedValueOnce(new ApiError({ code: 'INDEX_PROFILE_CONFLICT' }, 409)).mockResolvedValue({})
   const client = {
     applicationActions: async () => [],
     workerConfigurations: async () => [{
       workerKey: 'frontendIndexer', engineType: 'legacy', available: true, configuration,
-      definition: { profile: { type: 'SOLR_INDEX', origin: 'SYSTEM' } },
+      definition: { profile: { type: 'SOLR_INDEX', origin: 'SYSTEM' },
+        copyProperties: { filterExpression: { type: 'string', default: '' } } },
       schema: { type: 'object', properties: {
         solrUrl: { type: 'string', default: configuration.solrUrl },
-        filterExpression: { type: 'string', default: '' }, serialLaneId: { type: 'integer', default: 1 },
+        serialLaneId: { type: 'integer', default: 1 },
       } },
     }],
     saveIndexingProfile,
   } as unknown as ApiClient
   render(<QueryClientProvider client={new QueryClient()}><ApplicationActionsPage client={client} /></QueryClientProvider>)
+  fireEvent.click(await screen.findByRole('button', { name: i18n.t('common.parameters') }))
+  expect(screen.queryByRole('textbox', { name: /Filtro de metadatos/ })).not.toBeInTheDocument()
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: i18n.t('common.close') }))
   fireEvent.click(await screen.findByRole('button', { name: i18n.t(`indexProfiles.${mode}`) }))
   const dialog = within(await screen.findByRole('dialog'))
   const save = dialog.getByRole('button', { name: i18n.t('common.save') })
   expect(save).toBeDisabled()
   expect(dialog.getByRole('textbox', { name: /URL de Solr/ })).toHaveValue('')
-  expect(dialog.getByRole('textbox', { name: /Filtro de metadatos/ })).toHaveValue(mode === 'duplicate' ? configuration.filterExpression : '')
+  const filter = dialog.getByRole('textbox', { name: /Filtro de metadatos/ })
+  expect(filter).toHaveValue('')
+  const filterExpression = "dc.type.driver=='article'"
+  fireEvent.change(filter, { target: { value: filterExpression } })
   fireEvent.change(dialog.getByRole('textbox', { name: /Nombre del perfil/ }), { target: { value: 'Artículos' } })
   fireEvent.change(dialog.getByRole('textbox', { name: /Identificador/ }), { target: { value: 'articles' } })
   expect(dialog.getByText('ARTICLES_INDEXING_ACTION')).toBeInTheDocument()
@@ -80,7 +87,7 @@ it.each(['create', 'duplicate'] as const)('starts an independent profile using %
   expect(await screen.findByText(/Se creó «Artículos»/)).toBeInTheDocument()
   expect(saveIndexingProfile).toHaveBeenLastCalledWith({
     identifier: 'articles', name: 'Artículos', configuration: {
-      solrUrl, filterExpression: mode === 'duplicate' ? configuration.filterExpression : '', serialLaneId: mode === 'duplicate' ? 7 : 1,
+      solrUrl, filterExpression, serialLaneId: mode === 'duplicate' ? 7 : 1,
     },
   }, undefined)
   expect(configuration.solrUrl).toBe('http://solr/solr/biblio')
