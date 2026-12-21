@@ -11,6 +11,11 @@ import type { IndexingProfileDraft, WorkerConfiguration } from '../../api/types'
 
 export type WorkerEditor = { worker: WorkerConfiguration; mode: 'edit' | 'create' | 'duplicate' }
 
+// Check the saved value before the form fills in the suggested XML default.
+function missingThesisFilter(worker: WorkerConfiguration) {
+  return worker.workerKey === 'thesisIndexer' && typeof worker.configuration.filterExpression !== 'string'
+}
+
 type ProfileListProps = {
   profiles: WorkerConfiguration[]
   canEdit: boolean
@@ -35,6 +40,7 @@ export function IndexingProfiles({ profiles, canEdit, openEditor }: ProfileListP
           <Box sx={{ flex: 1, overflowWrap: 'anywhere' }}>
             <Typography fontWeight={600}>{profile.name || t(`actions.workerNames.${worker.workerKey}`, { defaultValue: worker.workerKey })}</Typography>
             <Typography variant="body2" color="text.secondary">{worker.workerKey}</Typography>
+            {missingThesisFilter(worker) && <Alert severity="warning">{t('indexProfiles.thesisBlocked')}</Alert>}
           </Box>
           <Chip size="small" label={worker.available ? t(`indexProfiles.${profile.origin}`) : t('common.unavailable')} />
           <Stack direction="row">
@@ -96,6 +102,9 @@ export function WorkerConfigurationDialog({ editor, error, canEdit, saving, onCl
   return <Dialog open onClose={onClose} maxWidth="md" fullWidth>
     <DialogTitle>{creating ? t(`indexProfiles.${mode}`) : t('actions.globalConfig', { worker: worker.definition.profile?.name || t(`actions.workerNames.${worker.workerKey}`, { defaultValue: worker.workerKey }) })}</DialogTitle>
     <DialogContent dividers>
+      {!creating && missingThesisFilter(worker) && <Alert severity="warning" sx={{ mb: 2 }}>
+        {t('indexProfiles.thesisBlocked')} {t('indexProfiles.reviewThesisFilter')}
+      </Alert>}
       {custom && <Stack spacing={2} sx={{ mb: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField fullWidth required label={t('indexProfiles.name')} value={name} slotProps={{ htmlInput: { maxLength: 100 } }}

@@ -70,6 +70,8 @@ export const featureTranslations = {
     },
     "indexProfiles": {
       "title": "Perfiles de indexación",
+      "thesisBlocked": "Falta el filtro guardado de tesis. La indexación y los planes que la incluyen están bloqueados.",
+      "reviewThesisFilter": "Revisá la expresión sugerida y guardá el perfil. Si dejás el filtro vacío, se publicarán todos los registros válidos.",
       "INDEX": "Indexar · {{name}}",
       "UNINDEX": "Desindexar · {{name}}",
       "create": "Crear perfil",
@@ -319,6 +321,8 @@ export const featureTranslations = {
     },
     "indexProfiles": {
       "title": "Indexing profiles",
+      "thesisBlocked": "The saved Thesis filter is missing. Thesis indexing and any plans that include it are blocked.",
+      "reviewThesisFilter": "Review the suggested expression and save the profile. Leaving the filter empty publishes all valid records.",
       "INDEX": "Index · {{name}}",
       "UNINDEX": "Unindex · {{name}}",
       "create": "Create profile",
@@ -568,6 +572,8 @@ export const featureTranslations = {
     },
     "indexProfiles": {
       "title": "Perfis de indexação",
+      "thesisBlocked": "O filtro de teses não foi salvo. A indexação de teses e os planos que a incluem estão bloqueados.",
+      "reviewThesisFilter": "Revise a expressão sugerida e salve o perfil. Deixar o filtro vazio publica todos os registros válidos.",
       "INDEX": "Indexar · {{name}}",
       "UNINDEX": "Remover do índice · {{name}}",
       "create": "Criar perfil",

@@ -9,6 +9,32 @@ import { ApplicationActionsPage } from './ApplicationActionsPage'
 vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ user: { roles: ['ADMIN'] } }) }))
 afterEach(cleanup)
 
+it.each([true, false])('distinguishes an absent Thesis filter from an explicit empty one (missing=%s)', async missing => {
+  await i18n.changeLanguage('es')
+  const suggested = "dc.type.driver=='masterThesis'"
+  const updateWorkerConfiguration = vi.fn().mockResolvedValue({})
+  const client = {
+    applicationActions: async () => [],
+    workerConfigurations: async () => [{
+      workerKey: 'thesisIndexer', engineType: 'legacy', available: true, definition: { profile: { type: 'SOLR_INDEX', origin: 'SYSTEM' } },
+      configuration: missing ? {} : { filterExpression: '' },
+      schema: { type: 'object', properties: { filterExpression: { type: 'string', default: suggested } } },
+    }],
+    updateWorkerConfiguration,
+  } as unknown as ApiClient
+  render(<QueryClientProvider client={new QueryClient()}><ApplicationActionsPage client={client} /></QueryClientProvider>)
+  const edit = await screen.findByRole('button', { name: i18n.t('common.parameters') })
+  expect(Boolean(screen.queryByText(/Falta el filtro guardado/))).toBe(missing)
+  fireEvent.click(edit)
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(Boolean(dialog.queryByText(/Revisá la expresión sugerida/))).toBe(missing)
+  const filterExpression = missing ? suggested : ''
+  expect(dialog.getByRole('textbox')).toHaveValue(filterExpression)
+  expect(updateWorkerConfiguration).not.toHaveBeenCalled()
+  fireEvent.click(dialog.getByRole('button', { name: i18n.t('common.save') }))
+  await waitFor(() => expect(updateWorkerConfiguration).toHaveBeenCalledWith('thesisIndexer', { filterExpression }))
+})
+
 it('edits the thesis profile separately from the shared worker and keeps rejected drafts visible', async () => {
   await i18n.changeLanguage('es')
   const filterExpression = "dc.type.driver=='masterThesis'"
