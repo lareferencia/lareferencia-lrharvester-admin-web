@@ -9,6 +9,41 @@ import { ApplicationActionsPage } from './ApplicationActionsPage'
 vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ user: { roles: ['ADMIN'] } }) }))
 afterEach(cleanup)
 
+it.each([
+  ['es', 'Indexar en el portal de tesis', 'manuales y programadas', 'Revisá los flujos de trabajo'],
+  ['en', 'Index thesis portal', 'manual and scheduled', 'Review the workflows'],
+  ['pt', 'Indexar no portal de teses', 'manuais e agendadas', 'Revise os fluxos de trabalho'],
+])('confirms global deactivation without requesting usage in %s', async (language, label, scope, guidance) => {
+  await i18n.changeLanguage(language)
+  const actionKey = 'THESIS_INDEXING_ACTION'
+  const configuration = { INDEX_FULLTEXT: true }
+  const client = {
+    applicationActions: async () => [{
+      actionKey, engineType: 'legacy', state: 'ENABLED', enabled: true, available: true, definition: {}, configuration,
+    }],
+    workerConfigurations: async () => [],
+    applicationActionUsage: vi.fn(),
+    updateApplicationAction: vi.fn().mockResolvedValue({}),
+  } as unknown as ApiClient
+  render(<QueryClientProvider client={new QueryClient()}><ApplicationActionsPage client={client} /></QueryClientProvider>)
+  const toggle = await screen.findByRole('switch')
+  fireEvent.click(toggle)
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog).toHaveAccessibleName(new RegExp(label))
+  expect(dialog).toHaveTextContent(scope)
+  expect(dialog).toHaveTextContent(guidance)
+  fireEvent.click(within(dialog).getByRole('button', { name: i18n.t('ui.cancel') }))
+  expect(client.updateApplicationAction).not.toHaveBeenCalled()
+  expect(toggle).toBeChecked()
+
+  fireEvent.click(toggle)
+  const confirmation = within(await screen.findByRole('dialog'))
+  fireEvent.click(confirmation.getByRole('button', { name: i18n.t('ui.disable') }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(client.updateApplicationAction).toHaveBeenCalledExactlyOnceWith(actionKey, false, configuration)
+  expect(client.applicationActionUsage).not.toHaveBeenCalled()
+})
+
 it.each([true, false])('distinguishes an absent Thesis filter from an explicit empty one (missing=%s)', async missing => {
   await i18n.changeLanguage('es')
   const suggested = "dc.type.driver=='masterThesis'"

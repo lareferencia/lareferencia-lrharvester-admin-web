@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react'
 import type { ApiClient } from '../../api/client'
 import { ApiError } from '../../api/problem-detail'
 import '../configurations/configuration-editor-i18n'
-import type { ApplicationAction, ApplicationActionState, ApplicationActionUsage, IndexingProfileDraft } from '../../api/types'
+import type { ApplicationAction, ApplicationActionState, IndexingProfileDraft } from '../../api/types'
 import { queryKeys } from '../../api/query-keys'
 import { useAuth } from '../../auth/AuthProvider'
 import { useTranslation } from 'react-i18next'
@@ -24,11 +24,14 @@ export function ApplicationActionsPage({ client }: { client: ApiClient }) {
   const { t, i18n } = useTranslation()
   const query = useQuery({ queryKey: queryKeys.applicationActions, queryFn: () => client.applicationActions() })
   const workers = useQuery({ queryKey: queryKeys.workerConfigurations, queryFn: () => client.workerConfigurations() })
-  const [search, setSearch] = useState(''); const [state, setState] = useState('ALL'); const [confirm, setConfirm] = useState<{ action: ApplicationAction; usage: ApplicationActionUsage } | null>(null); const [editing, setEditing] = useState<WorkerEditor | null>(null)
+  const [search, setSearch] = useState('')
+  const [state, setState] = useState('ALL')
+  const [actionToDisable, setActionToDisable] = useState<ApplicationAction | null>(null)
+  const [editing, setEditing] = useState<WorkerEditor | null>(null)
   const [created, setCreated] = useState('')
   const profiles = (workers.data ?? []).filter(worker => worker.engineType === 'legacy' && worker.definition.profile?.type === 'SOLR_INDEX')
   const otherWorkers = (workers.data ?? []).filter(worker => !profiles.includes(worker))
-  const update = useMutation({ mutationFn: ({ action, enabled, configuration }: { action: ApplicationAction; enabled: boolean; configuration: Record<string, unknown> }) => client.updateApplicationAction(action.actionKey, enabled, configuration), onSuccess: () => { cache.invalidateQueries({ queryKey: queryKeys.applicationActions }); cache.invalidateQueries({ queryKey: queryKeys.capabilities }); setConfirm(null) } })
+  const update = useMutation({ mutationFn: ({ action, enabled, configuration }: { action: ApplicationAction; enabled: boolean; configuration: Record<string, unknown> }) => client.updateApplicationAction(action.actionKey, enabled, configuration), onSuccess: () => { cache.invalidateQueries({ queryKey: queryKeys.applicationActions }); cache.invalidateQueries({ queryKey: queryKeys.capabilities }); setActionToDisable(null) } })
   const move = useMutation({ mutationFn: ({ action, direction }: { action: ApplicationAction; direction: 'UP' | 'DOWN' }) => client.moveApplicationAction(action.actionKey, direction), onSuccess: () => { cache.invalidateQueries({ queryKey: queryKeys.applicationActions }); cache.invalidateQueries({ queryKey: queryKeys.capabilities }) } })
   const updateWorker = useMutation({
     mutationFn: ({ editor, draft }: { editor: WorkerEditor; draft: IndexingProfileDraft }) => {
@@ -55,8 +58,12 @@ export function ApplicationActionsPage({ client }: { client: ApiClient }) {
   const refresh = useMutation({ mutationFn: () => client.refreshApplicationActions(), onSuccess: () => { cache.invalidateQueries({ queryKey: queryKeys.applicationActions }); cache.invalidateQueries({ queryKey: queryKeys.capabilities }); cache.invalidateQueries({ queryKey: queryKeys.workerConfigurations }) } })
   const stateLabel = (value: ApplicationActionState) => t(`actions.states.${value}`)
   const filtered = useMemo(() => (query.data || []).filter(action => (state === 'ALL' || action.state === state) && `${action.actionKey} ${action.definition.name || ''}`.toLowerCase().includes(search.toLowerCase())), [query.data, search, state])
-  const toggle = async (action: ApplicationAction, enabled: boolean) => {
-    if (!enabled) { setConfirm({ action, usage: await client.applicationActionUsage(action.actionKey) }); return }
+  const toggle = (action: ApplicationAction, enabled: boolean) => {
+    // The legacy usage report cannot reliably identify the workflows affected by a global change.
+    if (!enabled) {
+      setActionToDisable(action)
+      return
+    }
     update.mutate({ action, enabled, configuration: action.configuration })
   }
   if (query.isLoading) return <CircularProgress />
@@ -67,7 +74,7 @@ export function ApplicationActionsPage({ client }: { client: ApiClient }) {
     {profiles.length > 0 && <IndexingProfiles profiles={profiles} canEdit={canEdit} openEditor={openEditor} />}
     {created && <Alert severity="success" onClose={() => setCreated('')}>{t('indexProfiles.created', { name: created })}</Alert>}
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}><TextField label={t('common.search')} value={search} onChange={event => setSearch(event.target.value)} fullWidth /><TextField select label={t('common.state')} value={state} onChange={event => setState(event.target.value)} sx={{ minWidth: 220 }}><MenuItem value="ALL">{t('common.all')}</MenuItem>{(['ENABLED', 'DISABLED', 'UNAVAILABLE', 'INVALID_CONFIGURATION'] as ApplicationActionState[]).map(key => <MenuItem key={key} value={key}>{stateLabel(key)}</MenuItem>)}</TextField></Stack>
-    <Paper variant="outlined"><Table><TableHead><TableRow><TableCell width={110}>{uiText('order')}</TableCell><TableCell>{t('common.action')}</TableCell><TableCell>{t('actions.key')}</TableCell><TableCell>{t('actions.workers')}</TableCell><TableCell>{t('common.state')}</TableCell><TableCell>{t('actions.lastSeen')}</TableCell><TableCell align="right">{t('actions.enabled')}</TableCell></TableRow></TableHead><TableBody>{filtered.map(action => { const position = (query.data || []).findIndex(item => item.actionKey === action.actionKey); const displayOrder = action.order ?? position; return <TableRow key={action.actionKey}><TableCell><Stack direction="row" alignItems="center" spacing={.25}><Typography variant="body2" fontWeight={700}>{displayOrder >= 0 ? displayOrder + 1 : '—'}</Typography><Tooltip title={uiText('moveUp')}><span><IconButton size="small" disabled={!canEdit || move.isPending || position <= 0} onClick={() => move.mutate({ action, direction: 'UP' })}><ArrowUpwardIcon fontSize="inherit" /></IconButton></span></Tooltip><Tooltip title={uiText('moveDown')}><span><IconButton size="small" disabled={!canEdit || move.isPending || position < 0 || position === (query.data || []).length - 1} onClick={() => move.mutate({ action, direction: 'DOWN' })}><ArrowDownwardIcon fontSize="inherit" /></IconButton></span></Tooltip></Stack></TableCell><TableCell><Typography fontWeight={600}>{actionLabel(t, action.actionKey, action.definition)}</Typography></TableCell><TableCell><code>{action.actionKey}</code></TableCell><TableCell>{(action.definition.workerKeys ?? action.definition.workers ?? []).map(worker => <Typography key={worker} variant="body2">{t(`actions.workerNames.${worker}`, { defaultValue: worker })}</Typography>)}</TableCell><TableCell><Chip size="small" label={stateLabel(action.state)} color={stateColor[action.state]} /></TableCell><TableCell>{formatDate(action.lastSeenAt, i18n.language)}</TableCell><TableCell align="right"><FormControlLabel label="" control={<Switch checked={action.enabled} disabled={!canEdit || !action.available || update.isPending} onChange={event => void toggle(action, event.target.checked)} />} /></TableCell></TableRow> })}</TableBody></Table></Paper>
+    <Paper variant="outlined"><Table><TableHead><TableRow><TableCell width={110}>{uiText('order')}</TableCell><TableCell>{t('common.action')}</TableCell><TableCell>{t('actions.key')}</TableCell><TableCell>{t('actions.workers')}</TableCell><TableCell>{t('common.state')}</TableCell><TableCell>{t('actions.lastSeen')}</TableCell><TableCell align="right">{t('actions.enabled')}</TableCell></TableRow></TableHead><TableBody>{filtered.map(action => { const position = (query.data || []).findIndex(item => item.actionKey === action.actionKey); const displayOrder = action.order ?? position; return <TableRow key={action.actionKey}><TableCell><Stack direction="row" alignItems="center" spacing={.25}><Typography variant="body2" fontWeight={700}>{displayOrder >= 0 ? displayOrder + 1 : '—'}</Typography><Tooltip title={uiText('moveUp')}><span><IconButton size="small" disabled={!canEdit || move.isPending || position <= 0} onClick={() => move.mutate({ action, direction: 'UP' })}><ArrowUpwardIcon fontSize="inherit" /></IconButton></span></Tooltip><Tooltip title={uiText('moveDown')}><span><IconButton size="small" disabled={!canEdit || move.isPending || position < 0 || position === (query.data || []).length - 1} onClick={() => move.mutate({ action, direction: 'DOWN' })}><ArrowDownwardIcon fontSize="inherit" /></IconButton></span></Tooltip></Stack></TableCell><TableCell><Typography fontWeight={600}>{actionLabel(t, action.actionKey, action.definition)}</Typography></TableCell><TableCell><code>{action.actionKey}</code></TableCell><TableCell>{(action.definition.workerKeys ?? action.definition.workers ?? []).map(worker => <Typography key={worker} variant="body2">{t(`actions.workerNames.${worker}`, { defaultValue: worker })}</Typography>)}</TableCell><TableCell><Chip size="small" label={stateLabel(action.state)} color={stateColor[action.state]} /></TableCell><TableCell>{formatDate(action.lastSeenAt, i18n.language)}</TableCell><TableCell align="right"><FormControlLabel label="" control={<Switch checked={action.enabled} disabled={!canEdit || !action.available || update.isPending} onChange={event => toggle(action, event.target.checked)} />} /></TableCell></TableRow> })}</TableBody></Table></Paper>
     <Box>
       <Typography variant="h5" gutterBottom>{t('actions.workerConfigs')}</Typography>
       <Typography color="text.secondary" sx={{ mb: 1 }}>{t('actions.workerDescription')}</Typography>
@@ -103,7 +110,22 @@ export function ApplicationActionsPage({ client }: { client: ApiClient }) {
       </Paper>
       {workers.isError && <Alert severity="error" sx={{ mt: 1 }}>{t('actions.workerLoadError')}</Alert>}
     </Box>
-    <Dialog open={Boolean(confirm)} onClose={() => setConfirm(null)} maxWidth="sm" fullWidth><DialogTitle>{uiText('disable')} {confirm?.action.actionKey}</DialogTitle><DialogContent><Alert severity="warning" sx={{ mb: 2 }}>{uiText('disableWarning')}</Alert><Typography>{t('actions.affected', { networks: confirm?.usage.networkCount || 0, schedules: confirm?.usage.scheduleCount || 0 })}</Typography>{confirm?.usage.networks.map(network => <Typography key={network.id} variant="body2">• {network.acronym}: {network.relations.join(', ')}</Typography>)}</DialogContent><DialogActions><Button onClick={() => setConfirm(null)}>{uiText('cancel')}</Button><Button color="error" variant="contained" onClick={() => confirm && update.mutate({ action: confirm.action, enabled: false, configuration: confirm.action.configuration })}>{uiText('disable')}</Button></DialogActions></Dialog>
+    {actionToDisable && <Dialog open onClose={() => setActionToDisable(null)} maxWidth="sm" fullWidth>
+      <DialogTitle>{uiText('disableAction', {
+        action: actionLabel(t, actionToDisable.actionKey, actionToDisable.definition),
+      })}</DialogTitle>
+      <DialogContent>
+        <Typography gutterBottom>{uiText('disableWarning')}</Typography>
+        <Typography>{uiText('reviewSourceWorkflows')}</Typography>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={() => setActionToDisable(null)}>{uiText('cancel')}</Button>
+        <Button color="error" variant="contained" disabled={update.isPending}
+          onClick={() => update.mutate({ action: actionToDisable, enabled: false, configuration: actionToDisable.configuration })}>
+          {uiText('disable')}
+        </Button>
+      </DialogActions>
+    </Dialog>}
     {editing && <WorkerConfigurationDialog editor={editing} error={updateWorker.error} canEdit={canEdit} saving={updateWorker.isPending} onClose={() => setEditing(null)} onSave={draft => updateWorker.mutate({ editor: editing, draft })} />}
   </Stack>
 }
