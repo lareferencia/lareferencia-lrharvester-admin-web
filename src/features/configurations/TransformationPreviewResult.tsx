@@ -34,7 +34,7 @@ export function TransformationPreviewResult({ xml, result, identifier }: {
   return <Stack spacing={1.5}>
     <Alert severity="info">{t(prefix + (result.xmlChanged ? 'changed' : 'unchanged'))}</Alert>
     {result.enrichmentDecisions?.map((decision, index) => <Box key={index} sx={{pl:1.5,borderLeft:3,borderColor:'divider'}}>
-      <Typography variant="subtitle2">{decision.destinations.join(', ')} · {t('configurationEditor.rows.' + decision.outcome)}</Typography>
+      <Typography variant="subtitle2">{decision.destinations.join(', ')}{decision.value && ` · ${decision.value}`} · {t('configurationEditor.rows.' + decision.outcome)}</Typography>
       {decision.checks.map((check, i) => <Typography key={i} variant="body2">
         {check.property.endsWith('/probability') ? 'P' : check.property} = {display(check.observed)}
         {' · '}{t('configurationEditor.rows.threshold')} {check.operator === 'gte' ? '≥' : '='} {display(check.expected)}

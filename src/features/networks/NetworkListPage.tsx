@@ -1,3 +1,5 @@
+import { commandErrorMessage, workflowCommandText } from './workflow-command'
+import { actionLabel } from '../actions/action-label'
 import { uiText, uiLocale } from '../../i18n'
 import BoltIcon from '@mui/icons-material/Bolt'
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined'
@@ -42,6 +44,7 @@ export function NetworkListPage({ client }: { client: ApiClient }) {
   const { user } = useAuth()
   const canOperate = user?.roles.includes('ADMIN') === true
   const capabilities = useQuery({ enabled: canOperate, queryKey: queryKeys.capabilities, queryFn: () => client.capabilities() })
+  const workflow = workflowCommandText(capabilities.data?.engineType)
   const exportSources = useMutation({
     mutationFn: () => client.exportNetworksXlsx(),
     onSuccess: file => {
@@ -69,7 +72,7 @@ export function NetworkListPage({ client }: { client: ApiClient }) {
     {query.isError && <Alert severity="error">{t('networks.loadError')}</Alert>}
     {query.isLoading ? <CircularProgress /> : <Paper variant="outlined" sx={{ overflow: 'hidden' }}><Box sx={{ px: 2.5, py: 1.8, borderBottom: '1px solid', borderColor: 'divider' }}><Typography fontWeight={750}>{t('networks.inventory')}</Typography><Typography variant="body2" color="text.secondary">{t('networks.results', { count: total })} · {t('networks.refresh')}</Typography></Box><Box sx={{ overflowX: 'auto' }}><Table><TableHead><TableRow>
       {canOperate && <TableCell padding="checkbox"><Checkbox checked={allVisibleSelected} indeterminate={selectedNetworks.length > 0 && !allVisibleSelected} onChange={() => setSelectedIds(allVisibleSelected ? [] : visibleNetworks.map(network => network.id))} inputProps={{ 'aria-label': t('networks.batchSelectVisible') }} /></TableCell>}<TableCell>ID</TableCell><TableCell>{t('networks.acronym')}</TableCell><TableCell>{t('networks.repository')}</TableCell><TableCell>{t('networks.institution')}</TableCell><TableCell>{t('networks.latestSnapshot')}</TableCell><TableCell align="center" sx={{ width: 96, px: 1 }}>{t('indexing.column')}</TableCell><TableCell>{t('common.state')}</TableCell><TableCell align="right">{t('common.actions')}</TableCell><TableCell align="center" sx={{ width: 46 }} />
-    </TableRow></TableHead><TableBody>{query.data?.items.length === 0 && <TableRow><TableCell colSpan={canOperate ? 10 : 9} align="center">{t('networkFilters.noResults')}</TableCell></TableRow>}{query.data?.items.map(network => <NetworkRow key={network.id} network={network} client={client} actions={capabilities.data?.actions || []} canOperate={canOperate} selected={selectedIds.includes(network.id)} onSelect={() => toggleNetwork(network.id)} onAccepted={receipt => setNotice(`${network.acronym}: ${uiText('commandAccepted', { command: receipt.command, requestId: receipt.requestId, message: receipt.message || '' })}`)} />)}</TableBody></Table></Box></Paper>}
+    </TableRow></TableHead><TableBody>{query.data?.items.length === 0 && <TableRow><TableCell colSpan={canOperate ? 10 : 9} align="center">{t('networkFilters.noResults')}</TableCell></TableRow>}{query.data?.items.map(network => <NetworkRow key={network.id} workflow={workflow} network={network} client={client} actions={capabilities.data?.actions || []} canOperate={canOperate} selected={selectedIds.includes(network.id)} onSelect={() => toggleNetwork(network.id)} onAccepted={receipt => setNotice(`${network.acronym}: ${uiText('commandAccepted', { command: receipt.command, requestId: receipt.requestId, message: receipt.message || '' })}`)} />)}</TableBody></Table></Box></Paper>}
     {query.data && <Pagination page={page + 1} count={Math.max(1, query.data.totalPages)} onChange={(_, value) => { clearSelection(); setPage(value - 1) }} />}
     <NetworkTransferDialog open={transferOpen} client={client} onClose={() => setTransferOpen(false)} onImported={setNotice} />
     {batchNetworks && <NetworkBatchCommandDialog client={client} networks={batchNetworks} actions={capabilities.data?.actions || []}
@@ -85,7 +88,7 @@ function Metric({ label, value, accent = false }: { label: string; value: number
   return <Box sx={{ minWidth: 88, px: 1.6, py: 1.1, borderRadius: 2, bgcolor: accent ? 'rgba(213,154,42,.92)' : 'rgba(255,255,255,.12)', color: accent ? 'primary.dark' : 'inherit', backdropFilter: 'blur(8px)' }}><Typography variant="h6" lineHeight={1} fontWeight={800}>{value}</Typography><Typography variant="caption" fontWeight={700} sx={{ opacity: .78 }}>{label}</Typography></Box>
 }
 
-function NetworkRow({ network, client, actions, canOperate, selected, onSelect, onAccepted }: { network: NetworkSummary; client: ApiClient; actions: CapabilityAction[]; canOperate: boolean; selected: boolean; onSelect: () => void; onAccepted: (receipt: CommandReceipt) => void }) {
+function NetworkRow({ network, client, actions, workflow, canOperate, selected, onSelect, onAccepted }: { network: NetworkSummary; client: ApiClient; workflow: ReturnType<typeof workflowCommandText>; actions: CapabilityAction[]; canOperate: boolean; selected: boolean; onSelect: () => void; onAccepted: (receipt: CommandReceipt) => void }) {
   const cache = useQueryClient()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
@@ -115,10 +118,10 @@ function NetworkRow({ network, client, actions, canOperate, selected, onSelect, 
     <TableCell align="center" sx={{ px: 1 }}><SnapshotIndexingIndicator key={network.latestSnapshot?.id} snapshot={network.latestSnapshot} /></TableCell>
     <TableCell><RuntimeBadge network={network} /></TableCell>
     <TableCell align="right">
-      {command.isError && <Tooltip title={(command.error as ApiError).message}><CancelOutlinedIcon color="error" fontSize="small" sx={{ verticalAlign: 'middle', mr: 0.5 }} /></Tooltip>}
-      <NetworkToolbar network={network} actions={orderedActions} canOperate={canOperate} pending={command.isPending} active={active} anchor={anchor} onOpenActions={event => setAnchor(event.currentTarget)} onCloseActions={() => setAnchor(null)} onRun={requestConfirmation} onCancel={() => setConfirmCancel(true)} onHistory={() => { setHistorySnapshotId(null); setHistoryOpen(true) }} />
+      {command.isError && <Tooltip title={commandErrorMessage(command.error, command.variables, network.acronym, actions)}><CancelOutlinedIcon color="error" fontSize="small" sx={{ verticalAlign: 'middle', mr: 0.5 }} /></Tooltip>}
+      <NetworkToolbar network={network} workflowLabel={workflow.label} actions={orderedActions} canOperate={canOperate} pending={command.isPending} active={active} anchor={anchor} onOpenActions={event => setAnchor(event.currentTarget)} onCloseActions={() => setAnchor(null)} onRun={requestConfirmation} onCancel={() => setConfirmCancel(true)} onHistory={() => { setHistorySnapshotId(null); setHistoryOpen(true) }} />
       <Dialog open={confirmCancel} onClose={() => setConfirmCancel(false)}><DialogTitle>{uiText('cancelOperationsFor')} {network.acronym}</DialogTitle><DialogContent><Typography>{uiText('cancelSourceHelp')}</Typography></DialogContent><DialogActions><IconButton aria-label={uiText('close')} onClick={() => setConfirmCancel(false)}><CancelOutlinedIcon /></IconButton><Tooltip title={uiText('cancelOperations')}><span><IconButton aria-label={uiText('cancelOperations')} color="error" disabled={command.isPending} onClick={() => { setConfirmCancel(false); run({ type: 'CANCEL_ALL' }) }}><CancelOutlinedIcon /></IconButton></span></Tooltip></DialogActions></Dialog>
-      <CommandConfirmation open={confirmation} acronym={network.acronym} pending={command.isPending} onClose={() => setConfirmation(null)} onConfirm={() => { if (confirmation) { setConfirmation(null); run(confirmation) } }} />
+      <CommandConfirmation open={confirmation} workflowHelp={workflow.help} acronym={network.acronym} pending={command.isPending} onClose={() => setConfirmation(null)} onConfirm={() => { if (confirmation) { setConfirmation(null); run(confirmation) } }} />
       {historyOpen && <HarvestHistoryDialog client={client} network={network} open initialSnapshotId={historySnapshotId} onClose={() => setHistoryOpen(false)} />}
     </TableCell><TableCell align="center" sx={{ width: 46, px: 0.15 }}>
       {canOperate && <Tooltip title={uiText('editConfiguration')}><IconButton aria-label={uiText('editConfiguration')} component={Link} to={`/networks/${network.id}/edit`} sx={{ p: 0.5, minWidth: 32, minHeight: 32 }}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>}
@@ -126,10 +129,10 @@ function NetworkRow({ network, client, actions, canOperate, selected, onSelect, 
   </TableRow>
 }
 
-function CommandConfirmation({ open, acronym, pending, onClose, onConfirm }: { open: CommandRequest | null; acronym: string; pending: boolean; onClose: () => void; onConfirm: () => void }) {
+function CommandConfirmation({ open, workflowHelp, acronym, pending, onClose, onConfirm }: { open: CommandRequest | null; workflowHelp: string; acronym: string; pending: boolean; onClose: () => void; onConfirm: () => void }) {
   if (!open) return null
   const message = open.type === 'RUN_ENABLED_ACTIONS'
-    ? uiText('runEnabledHelp')
+    ? workflowHelp
     : open.type === 'RUN_ACTION'
       ? uiText('runActionHelp', { action: open.actionName || '', mode: open.incremental ? uiText('incrementalMode') : '' })
       : uiText('rescheduleHelp')
@@ -156,10 +159,10 @@ function ProcessList({ title, values, empty }: { title: string; values: string[]
   return <Box sx={{ p: 0.25, maxWidth: 360 }}><Typography variant="caption" display="block" sx={{ fontWeight: 700 }}>{title}</Typography>{values.length ? values.map(value => <Typography key={value} variant="caption" display="block">{value}</Typography>) : <Typography variant="caption">{empty}</Typography>}</Box>
 }
 
-function NetworkToolbar({ network, actions, canOperate, pending, active, anchor, onOpenActions, onCloseActions, onRun, onCancel, onHistory }: { network: NetworkSummary; actions: CapabilityAction[]; canOperate: boolean; pending: boolean; active: boolean; anchor: HTMLElement | null; onOpenActions: (event: MouseEvent<HTMLElement>) => void; onCloseActions: () => void; onRun: (request: CommandRequest) => void; onCancel: () => void; onHistory: () => void }) {
+function NetworkToolbar({ network, workflowLabel, actions, canOperate, pending, active, anchor, onOpenActions, onCloseActions, onRun, onCancel, onHistory }: { network: NetworkSummary; workflowLabel: string; actions: CapabilityAction[]; canOperate: boolean; pending: boolean; active: boolean; anchor: HTMLElement | null; onOpenActions: (event: MouseEvent<HTMLElement>) => void; onCloseActions: () => void; onRun: (request: CommandRequest) => void; onCancel: () => void; onHistory: () => void }) {
   const disabled = pending || !canOperate
   return <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 23px)', gridAutoRows: 24, justifyContent: 'end', columnGap: 0.15, '& .MuiIconButton-root': { p: 0.15, minWidth: 23, minHeight: 23 }, '& svg': { fontSize: 17 } }}>
-    {canOperate && <><Tooltip title={uiText('runEnabledActions')}><span><IconButton aria-label={uiText('runEnabledActions')} color="primary" disabled={disabled} onClick={() => onRun({ type: 'RUN_ENABLED_ACTIONS' })}><PlayCircleOutlineIcon /></IconButton></span></Tooltip>
+    {canOperate && <><Tooltip title={workflowLabel}><span><IconButton aria-label={workflowLabel} color="primary" disabled={disabled} onClick={() => onRun({ type: 'RUN_ENABLED_ACTIONS' })}><PlayCircleOutlineIcon /></IconButton></span></Tooltip>
       <Tooltip title={uiText('runAction')}><span><IconButton aria-label={uiText('runAction')} color="primary" disabled={disabled || actions.length === 0} onClick={onOpenActions}><BoltIcon /></IconButton></span></Tooltip>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={onCloseActions}>{actions.map(action => <ActionMenuItems key={action.name} action={action} onRun={onRun} />)}</Menu>
       <Tooltip title={uiText('reschedule')}><span><IconButton aria-label={uiText('reschedule')} disabled={disabled} onClick={() => onRun({ type: 'RESCHEDULE' })}><EventRepeatIcon /></IconButton></span></Tooltip>
@@ -183,7 +186,7 @@ function HarvestHistoryDialog({ client, network, open, initialSnapshotId, onClos
 
 function ActionMenuItems({ action, onRun }: { action: CapabilityAction; onRun: (request: CommandRequest) => void }) {
   const { t } = useTranslation()
-  const label = t(`networks.actionNames.${action.name}`, { defaultValue: action.description || action.name })
+  const label = actionLabel(t, action.name, action)
   return <MenuItem><Box component="span" onClick={() => onRun({ type: 'RUN_ACTION', actionName: action.name })} sx={{ cursor: 'pointer' }}>{label}</Box>{action.incremental && <><Box component="span" sx={{ mx: 0.75, color: 'text.disabled' }}>|</Box><Box component="span" onClick={() => onRun({ type: 'RUN_ACTION', actionName: action.name, incremental: true })} sx={{ cursor: 'pointer', color: 'primary.main', fontSize: '0.85em' }}>{uiText('incremental')}</Box></>}</MenuItem>
 }
 

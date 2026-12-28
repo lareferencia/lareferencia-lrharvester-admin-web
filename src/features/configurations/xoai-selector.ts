@@ -13,5 +13,6 @@ export function xoaiToXPath(input: string): string | undefined {
     else return undefined
   }
   const field = last[1] ?? 'value'
-  return literalName.test(field) ? path + "/*[local-name()='field' and @name='" + field + "']" : undefined
+  const axis = last.length === 1 && !segments.includes('*') ? '//' : '/'
+  return literalName.test(field) ? path + axis + "*[local-name()='field' and @name='" + field + "']" : undefined
 }

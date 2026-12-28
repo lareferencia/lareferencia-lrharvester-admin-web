@@ -1,5 +1,5 @@
 import { asApiError } from './problem-detail'
-import type { ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConditionPreviewRequest, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkEvaluation, DarkEvaluationSource, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RulePreviewRequest, RulePreviewResult, SampleVersion, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
+import type { IndexingProfileDraft, ApiToken, ApplicationAction, ApplicationActionRefresh, ApplicationActionUsage, AttributeProfile, BatchCommandReceipt, Capabilities, CommandReceipt, CommandRequest, CommandType, ConditionPreviewRequest, ConfigurationExport, CurrentUser, DiagnosticQuery, DiagnosticRecord, DiagnosticSummary, DarkAuthentication, DarkEvaluation, DarkEvaluationSource, DarkRecord, DarkSummary, DarkConfiguration, DarkManualCommand, DarkPreviewResponse, IssuedApiToken, ManagedUser, MetadataCleanupPreview, NamedConfiguration, Network, NetworkActionConfiguration, NetworkImportMode, NetworkImportResult, NetworkImportValidation, NetworkRequest, NetworkSummary, PageResponse, Rule, RulePreviewRequest, RulePreviewResult, SampleVersion, RuleOccurrences, RuleType, RuntimeSummary, TaskExecution, TaskManagerConfiguration, TaskManagerSettings, ServiceAccount, Snapshot, SnapshotLogEntry, TransformerConfiguration, Usage, ValidatorConfiguration, WorkerConfiguration } from './types'
 
 export class SecureCookieHttpError extends Error {}
 
@@ -212,7 +212,16 @@ export class ApiClient {
     return this.request<ApplicationAction>(`/application-actions/${encodeURIComponent(actionKey)}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ direction }) })
   }
   refreshApplicationActions() { return this.request<ApplicationActionRefresh>('/application-actions/refresh', { method: 'POST' }) }
+  saveIndexingProfile(draft: IndexingProfileDraft, key?: string) {
+    const path = key ? '/indexing-profiles/' + encodeURIComponent(key) : '/indexing-profiles'
+    return this.request<WorkerConfiguration>(path, {
+      method: key ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+    })
+  }
   workerConfigurations() { return this.request<WorkerConfiguration[]>('/worker-configurations') }
+  deleteWorkerConfiguration(workerKey: string) {
+    return this.request<void>(`/worker-configurations/${encodeURIComponent(workerKey)}`, { method: 'DELETE' })
+  }
   updateWorkerConfiguration(workerKey: string, configuration: Record<string, unknown>) { return this.request<WorkerConfiguration>(`/worker-configurations/${encodeURIComponent(workerKey)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ configuration }) }) }
   networkActions(id: number) { return this.request<NetworkActionConfiguration[]>(`/networks/${id}/actions`) }
   updateNetworkAction(id: number, actionKey: string, request: Pick<NetworkActionConfiguration, 'enabled' | 'scheduleEnabled' | 'configuration'>) {
@@ -262,6 +271,7 @@ export class ApiClient {
   darkAuthentication() { return this.request<DarkAuthentication>('/dark/authentication') }
   generateDarkCredentials(expectedCredentialId: string | null) { return this.request<DarkAuthentication>('/dark/authentication/credentials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed: true, expectedCredentialId }) }) }
   resumeDarkAuthentication(value: DarkAuthentication) { return this.request<DarkAuthentication>(`/dark/authentication/credentials/${encodeURIComponent(value.credentialId!)}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed: true, keyId: value.keyId, authorityId: value.authorityId, baseUrl: value.baseUrl }) }) }
+  darkMetadataOptions() { return this.request<import('./types').DarkMetadataOptions>('/dark/metadata-options') }
   darkConfiguration() { return this.request<DarkConfiguration>('/dark/configuration') }
   updateDarkConfiguration(configuration: Record<string, unknown>) { return this.request<DarkConfiguration>('/dark/configuration', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ configuration }) }) }
   command(id: number, command: CommandType | CommandRequest): Promise<CommandReceipt> {

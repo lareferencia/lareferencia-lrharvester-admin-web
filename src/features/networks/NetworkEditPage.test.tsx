@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClient } from '../../api/client'
-import type { AttributeProfile, Network, NetworkRequest } from '../../api/types'
+import type { AttributeProfile, Network, NetworkActionConfiguration, NetworkRequest } from '../../api/types'
 import { NetworkEditPage } from './NetworkEditPage'
 
 vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<typeof import('react-i18next')>(), useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'es' } }) }))
@@ -12,7 +12,8 @@ vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<type
 beforeEach(async () => { await i18n.changeLanguage('es') })
 afterEach(cleanup)
 
-async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'metadataPrefix' | 'metadataStoreSchema' | 'acronym' | 'attributes' | 'resourceLinkXpaths' | 'transformerId'>> = {}, profiles: AttributeProfile[] = []) {
+async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'metadataPrefix' | 'metadataStoreSchema' | 'acronym' | 'attributes' | 'resourceLinkXpaths' | 'transformerId'>> = {}, profiles: AttributeProfile[] = [], actions: NetworkActionConfiguration[] = [],
+  catalog: { actionKey: string; definition: { manualOnly: boolean } }[] = []) {
   let saved: Network = {
     id: 1, acronym: 'PA', name: 'Panamá', institutionName: 'SENACYT', institutionAcronym: null,
     published: false, originUrl: 'https://oai.lareferencia.info/request', metadataPrefix: 'oai_dc',
@@ -36,12 +37,12 @@ async function openEditor(sets: string[] = [], formats: Partial<Pick<Network, 'm
     resourceLinkDefaults: vi.fn(async () => [{ format: 'xoai', xpath: '//default', origin: 'platform' }, { format: 'xoai_openaire', xpath: '//openaire', origin: 'platform' }]),
     sampleHarvests: vi.fn(async () => []),
     capabilities: vi.fn(async () => ({ metadataFormats: ['oai_dc', 'datacite'], metadataStoreSchemas: ['xoai', 'oai_dc', 'xoai_openaire'] })),
-    applicationActions: vi.fn(async () => []), networkRuntime: vi.fn(async () => []), networkActions: vi.fn(async () => []),
+    applicationActions: vi.fn(async () => catalog), networkRuntime: vi.fn(async () => []), networkActions: vi.fn(async () => actions), updateNetworkAction: vi.fn(async () => actions[0]),
   } as unknown as ApiClient
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={cache}><MemoryRouter initialEntries={['/networks/1/edit']}><Routes><Route path="/networks/:id/edit" element={<NetworkEditPage client={client} />} /></Routes></MemoryRouter></QueryClientProvider>)
   await screen.findByDisplayValue('Panamá')
-  return { updateNetwork }
+  return { updateNetwork, updateNetworkAction: client.updateNetworkAction }
 }
 
 function typeSet(value: string) {
@@ -186,4 +187,37 @@ it('displays the assigned transformer from the second page', async () => {
   await openEditor([], { transformerId: 201 })
   fireEvent.click(screen.getByRole('tab', { name: 'networks.processing' }))
   expect(await screen.findByText('Transformer 201')).toBeVisible()
+})
+
+it('allows enabling orphan metadata cleanup but keeps scheduling unavailable', async () => {
+  const action: NetworkActionConfiguration = {
+    actionKey: 'METADATA_ORPHAN_CLEANUP_ACTION', globalState: 'ENABLED', enabled: true, scheduleEnabled: false,
+    configuration: {}, effectiveConfiguration: {}, schema: {}, uiSchema: {}, problems: [], updatedAt: '', updatedBy: null,
+  }
+  await openEditor([], {}, [], [action], [{ actionKey: action.actionKey, definition: { manualOnly: true } }])
+  fireEvent.click(screen.getByRole('tab', { name: 'networks.actionSchedule' }))
+  expect(screen.getByRole('checkbox', { name: 'networks.enableAction' })).toBeEnabled()
+  const schedule = screen.getByRole('checkbox', { name: 'networks.scheduled' })
+  expect(schedule).toBeDisabled()
+  expect(schedule).not.toBeChecked()
+})
+
+it.each([
+  ['networks.enableAction', false, true],
+  ['networks.scheduled', true, false],
+] as const)('saves %s immediately and preserves the other flag and options', async (label, enabled, scheduleEnabled) => {
+  const configuration = { limit: 10 }
+  const action: NetworkActionConfiguration = {
+    actionKey: 'HARVESTING_ACTION', globalState: 'ENABLED', enabled: true, scheduleEnabled: true,
+    configuration, effectiveConfiguration: configuration, schema: {}, uiSchema: {}, problems: [], updatedAt: '', updatedBy: null,
+  }
+  const { updateNetwork, updateNetworkAction } = await openEditor([], {}, [], [action])
+  fireEvent.click(screen.getByRole('tab', { name: 'networks.actionSchedule' }))
+  expect(screen.getByText('networks.actionSaveHelp')).toBeInTheDocument()
+  expect(screen.queryByText('networks.processingRelations')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('checkbox', { name: label }))
+  await waitFor(() => expect(updateNetworkAction).toHaveBeenCalledWith(1, action.actionKey, {
+    enabled, scheduleEnabled, configuration,
+  }))
+  expect(updateNetwork).not.toHaveBeenCalled()
 })

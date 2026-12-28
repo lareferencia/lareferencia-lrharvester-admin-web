@@ -2,12 +2,13 @@ import i18n from '../../i18n'
 
 const resources = {
   es: { editor: {
+    templateDraft: 'Estás editando una copia de la plantilla. Guardar crea un transformador nuevo con todas sus reglas.',
     rows: {"fields": "Campos que se agregan al registro", "newField": "Nuevo campo", "always": "Siempre que haya valor", "whenCondition": "Si se cumple una condición", "threshold": "Umbral", "add": "Agregar campo", "added": "Agregado", "present": "Ya presente", "filtered": "Omitido por condición", "missing": "Sin valor disponible", "pass": "Se cumple", "fail": "No se cumple", "addCondition": "Agregar condición", "removeCondition": "Quitar condición"},
     list: { total_one: '{{count}} entrada', total_other: '{{count}} entradas', filter: 'Filtrar entradas', empty: 'Ninguna entrada coincide con el filtro.', add: 'Añadir entrada', previous: 'Anterior', next: 'Siguiente', entry: 'Entrada {{number}}', error: 'Revisar campos' },
     workspace: { dirty: 'Cambios sin guardar', hideTest: 'Volver a configuración', changeRecord: 'Cambiar registro',
       closeTitle: '¿Cerrar la regla sin guardar?', closeHint: 'Los cambios seguirán en el borrador mientras permanezcas en este perfil. Si salís del perfil, se perderán.',
       closeDraft: 'Cerrar sin guardar', keepEditing: 'Seguir editando' },
-    enrichment: { property: 'Propiedad JSON', propertyHelp: 'Por ejemplo value, advantage o probability.', network: 'Red de referencia', help: 'Esta red sugiere archivos, productores, campos y propiedades. Al ejecutar la regla, cada red usa su propia copia del archivo.', empty: 'No hay redes con una edición SQLite disponible.', error: 'No se pudo consultar la edición de referencia.' },
+    enrichment: { detected: 'Propiedades detectadas', scalarHelp: 'Cada ocurrencia se importa con value y todas sus propiedades de texto, numéricas y booleanas. Se omiten valores nulos, listas y objetos.', network: 'Red de referencia · Solo para pruebas', help: 'La red permite explorar el archivo y no se guarda. Cada red usa su propia copia al ejecutar la regla.', empty: 'No hay redes con una edición SQLite disponible.', error: 'No se pudo consultar la edición de referencia.' },
     catalog: {
       validator: 'Elegir regla de validación',
       transformer: 'Elegir regla de transformación',
@@ -153,7 +154,7 @@ const resources = {
       FIELD_EXPRESSION_OPEN: 'Falta cerrar el paréntesis «{{fragment}}» de la posición {{position}}.',
       FIELD_EXPRESSION_CLOSE: 'El paréntesis «{{fragment}}» de la posición {{position}} no tiene apertura.',
       FIELD_EXPRESSION_INCOMPLETE: 'Falta una comparación después de «{{fragment}}» (posición {{position}}).',
-      ENRICHMENT_LEGACY_FORMAT: 'El perfil «{{profile}}», regla «{{rule}}», contiene {{keys}}. Reemplazá esas propiedades por fields y elegí un productor para cada fila.',
+      ENRICHMENT_LEGACY_FORMAT: 'El perfil «{{profile}}», regla «{{rule}}», contiene {{keys}}. Usá una fila de fields por productor y campo, sin property fuera de la condición.',
       FIELD_EXPRESSION_REGEX: 'La expresión regular en «{{fragment}}» (posición {{position}}) es inválida.',
       RULE_CONFIGURATION_INVALID: 'La configuración de la regla no es válida. Revisá sus parámetros.',
       RULE_EXECUTION_FAILED: 'No se pudo aplicar la regla al XML seleccionado. Revisá la configuración de la regla.',
@@ -236,12 +237,13 @@ const resources = {
     loading: 'Cargando configuración…', loadError: 'No se pudo cargar la configuración.', backValidators: 'Validadores', backTransformers: 'Transformadores', create: 'Crear {{kind}}', edit: 'Editar {{kind}}', configurationData: 'Datos de la configuración', metadataHint: 'Se guardan independientemente de las reglas.', rules: 'Reglas', ruleCount: '{{count}} regla', ruleCount_one: '{{count}} regla', ruleCount_other: '{{count}} reglas', editOneRule: 'edita una regla por vez.', addRule: 'Añadir regla', name: 'Nombre', description: 'Descripción', type: 'Tipo', mandatory: 'Obligatoria', quantifier: 'Cuantificador', order: 'Orden', actions: 'Acciones', unnamed: 'Sin nombre', incomplete: 'Configuración incompleta', unavailableType: 'Tipo no disponible', yes: 'Sí', no: 'No', moveUp: 'Subir', moveDown: 'Bajar', editRule: 'Editar regla', deleteRule: 'Eliminar regla', noRules: 'Aún no hay reglas. Añade la primera regla para configurarla.', cancel: 'Cancelar', saveConfiguration: 'Guardar configuración', close: 'Cerrar', newRule: 'Nueva regla', individualRule: 'Configuración individual de la regla {{number}}', remove: 'Quitar', specificConfiguration: 'Configuración específica: {{name}}', typeUnavailable: 'El tipo de esta regla no está disponible en el motor actual. Selecciona uno de los tipos publicados para continuar.', saveRule: 'Guardar esta regla', saveFirst: 'Guarda primero el {{kind}} para poder guardar reglas individualmente.', deleteTitle: '¿Eliminar esta regla?', deleteWarning: 'La regla dejará de formar parte de este {{kind}}. Esta acción no se puede deshacer.', savedConfiguration: 'El {{kind}} se guardó correctamente.', savedRule: 'La regla “{{name}}” se guardó correctamente.', deletedRule: 'La regla se eliminó correctamente.', reorderedRules: 'El orden de las reglas se actualizó correctamente.', incompleteRule: 'Selecciona un tipo y escribe un nombre.', quantifiers: { ZERO_ONLY: 'Exactamente cero', ONE_ONLY: 'Exactamente uno', ZERO_OR_MORE: 'Cero o más', ONE_OR_MORE: 'Uno o más', ALL: 'Todos' }
   } },
   en: { editor: {
+    templateDraft: 'You are editing a copy of the template. Save creates a new transformer with all its rules.',
     rows: {"fields": "Fields to add to the record", "newField": "New field", "always": "Whenever a value exists", "whenCondition": "If a condition holds", "threshold": "Threshold", "add": "Add field", "added": "Added", "present": "Already present", "filtered": "Filtered out", "missing": "Value unavailable", "pass": "Passed", "fail": "Failed", "addCondition": "Add condition", "removeCondition": "Remove condition"},
     list: { total_one: '{{count}} entry', total_other: '{{count}} entries', filter: 'Filter entries', empty: 'No entries match the filter.', add: 'Add entry', previous: 'Previous', next: 'Next', entry: 'Entry {{number}}', error: 'Check fields' },
     workspace: { dirty: 'Unsaved changes', hideTest: 'Back to configuration', changeRecord: 'Change record',
       closeTitle: 'Close the rule without saving?', closeHint: 'Your changes will stay in the draft while you remain on this profile. Leaving the profile will discard them.',
       closeDraft: 'Close without saving', keepEditing: 'Keep editing' },
-    enrichment: { property: 'JSON property', propertyHelp: 'For example value, advantage or probability.', network: 'Reference network', help: 'This network provides suggestions for files, producers, fields and properties. When the rule runs, each network uses its own copy of the file.', empty: 'No networks have an available SQLite edition.', error: 'Could not read the reference edition.' },
+    enrichment: { detected: 'Detected properties', scalarHelp: 'Each occurrence includes value and all text, numeric and boolean properties. Nulls, arrays and objects are skipped.', network: 'Reference network · Testing only', help: 'This network lets you explore the file and is never saved. Each network uses its own copy when the rule runs.', empty: 'No networks have an available SQLite edition.', error: 'Could not read the reference edition.' },
     catalog: {
       validator: 'Choose a validation rule',
       transformer: 'Choose a transformation rule',
@@ -387,7 +389,7 @@ const resources = {
       FIELD_EXPRESSION_OPEN: 'Close the parenthesis “{{fragment}}” at position {{position}}.',
       FIELD_EXPRESSION_CLOSE: 'Unexpected closing parenthesis “{{fragment}}” at position {{position}}.',
       FIELD_EXPRESSION_INCOMPLETE: 'Add a comparison after “{{fragment}}” (position {{position}}).',
-      ENRICHMENT_LEGACY_FORMAT: 'Profile “{{profile}}”, rule “{{rule}}”, contains {{keys}}. Replace those properties with fields and choose a producer for each row.',
+      ENRICHMENT_LEGACY_FORMAT: 'Profile “{{profile}}”, rule “{{rule}}”, contains {{keys}}. Use one fields entry per producer and field. Only a condition may specify property.',
       FIELD_EXPRESSION_REGEX: 'Invalid regular expression in “{{fragment}}” (position {{position}}).',
       RULE_CONFIGURATION_INVALID: 'The rule configuration is invalid. Check its settings.',
       RULE_EXECUTION_FAILED: 'Could not apply the rule to the selected XML. Check the rule settings.',
@@ -470,12 +472,13 @@ const resources = {
     loading: 'Loading configuration…', loadError: 'Could not load the configuration.', backValidators: 'Validators', backTransformers: 'Transformers', create: 'Create {{kind}}', edit: 'Edit {{kind}}', configurationData: 'Configuration data', metadataHint: 'Saved independently from rules.', rules: 'Rules', ruleCount: '{{count}} rule', ruleCount_one: '{{count}} rule', ruleCount_other: '{{count}} rules', editOneRule: 'edit one rule at a time.', addRule: 'Add rule', name: 'Name', description: 'Description', type: 'Type', mandatory: 'Mandatory', quantifier: 'Quantifier', order: 'Order', actions: 'Actions', unnamed: 'Unnamed', incomplete: 'Incomplete configuration', unavailableType: 'Unavailable type', yes: 'Yes', no: 'No', moveUp: 'Move up', moveDown: 'Move down', editRule: 'Edit rule', deleteRule: 'Delete rule', noRules: 'There are no rules yet. Add the first rule to configure it.', cancel: 'Cancel', saveConfiguration: 'Save configuration', close: 'Close', newRule: 'New rule', individualRule: 'Individual configuration for rule {{number}}', remove: 'Remove', specificConfiguration: 'Specific configuration: {{name}}', typeUnavailable: 'This rule type is unavailable in the active engine. Select one of the published types to continue.', saveRule: 'Save this rule', saveFirst: 'Save the {{kind}} first to save rules individually.', deleteTitle: 'Delete this rule?', deleteWarning: 'The rule will no longer belong to this {{kind}}. This action cannot be undone.', savedConfiguration: 'The {{kind}} was saved successfully.', savedRule: 'Rule “{{name}}” was saved successfully.', deletedRule: 'The rule was deleted successfully.', reorderedRules: 'The rule order was updated successfully.', incompleteRule: 'Select a type and enter a name.', quantifiers: { ZERO_ONLY: 'Exactly zero', ONE_ONLY: 'Exactly one', ZERO_OR_MORE: 'Zero or more', ONE_OR_MORE: 'One or more', ALL: 'All' }
   } },
   pt: { editor: {
+    templateDraft: 'Você está editando uma cópia do modelo. Salvar cria um novo transformador com todas as regras.',
     rows: {"fields": "Campos a adicionar ao registro", "newField": "Novo campo", "always": "Sempre que houver valor", "whenCondition": "Se uma condição for atendida", "threshold": "Limite", "add": "Adicionar campo", "added": "Adicionado", "present": "Já presente", "filtered": "Omitido pela condição", "missing": "Valor indisponível", "pass": "Atendida", "fail": "Não atendida", "addCondition": "Adicionar condição", "removeCondition": "Remover condição"},
     list: { total_one: '{{count}} entrada', total_other: '{{count}} entradas', filter: 'Filtrar entradas', empty: 'Nenhuma entrada corresponde ao filtro.', add: 'Adicionar entrada', previous: 'Anterior', next: 'Seguinte', entry: 'Entrada {{number}}', error: 'Verificar campos' },
     workspace: { dirty: 'Alterações por guardar', hideTest: 'Voltar à configuração', changeRecord: 'Alterar registo',
       closeTitle: 'Fechar a regra sem guardar?', closeHint: 'As alterações ficam no rascunho enquanto permanecer neste perfil. Se sair do perfil, perde essas alterações.',
       closeDraft: 'Fechar sem guardar', keepEditing: 'Continuar a editar' },
-    enrichment: { property: 'Propriedade JSON', propertyHelp: 'Por exemplo value, advantage ou probability.', network: 'Rede de referência', help: 'Esta rede sugere ficheiros, produtores, campos e propriedades. Ao executar a regra, cada rede usa a sua própria cópia do ficheiro.', empty: 'Nenhuma rede tem uma edição SQLite disponível.', error: 'Não foi possível consultar a edição de referência.' },
+    enrichment: { detected: 'Propriedades detectadas', scalarHelp: 'Cada ocorrência inclui value e todas as propriedades de texto, numéricas e booleanas. Valores nulos, listas e objetos são ignorados.', network: 'Rede de referência · Apenas para testes', help: 'A rede permite explorar o arquivo e não é salva. Cada rede usa sua própria cópia ao executar a regra.', empty: 'Nenhuma rede tem uma edição SQLite disponível.', error: 'Não foi possível consultar a edição de referência.' },
     catalog: {
       validator: 'Escolher regra de validação',
       transformer: 'Escolher regra de transformação',
@@ -621,7 +624,7 @@ const resources = {
       FIELD_EXPRESSION_OPEN: 'Falta fechar o parêntese «{{fragment}}» da posição {{position}}.',
       FIELD_EXPRESSION_CLOSE: 'O parêntese «{{fragment}}» na posição {{position}} não tem abertura.',
       FIELD_EXPRESSION_INCOMPLETE: 'Falta uma comparação depois de «{{fragment}}» (posição {{position}}).',
-      ENRICHMENT_LEGACY_FORMAT: 'O perfil «{{profile}}», regra «{{rule}}», contém {{keys}}. Substitua essas propriedades por fields e escolha um produtor para cada linha.',
+      ENRICHMENT_LEGACY_FORMAT: 'O perfil «{{profile}}», regra «{{rule}}», contém {{keys}}. Use uma entrada em fields por produtor e campo. Use property apenas dentro da condição.',
       FIELD_EXPRESSION_REGEX: 'A expressão regular em «{{fragment}}» (posição {{position}}) é inválida.',
       RULE_CONFIGURATION_INVALID: 'A configuração da regra é inválida. Verifique os parâmetros.',
       RULE_EXECUTION_FAILED: 'Não foi possível aplicar a regra ao XML selecionado. Verifique a configuração da regra.',

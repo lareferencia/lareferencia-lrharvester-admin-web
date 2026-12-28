@@ -1,5 +1,7 @@
 export const darkEvaluation = {
   es: {
+    targets: 'Selección de URL de destino', criterion: 'Criterio',
+    sources: { TRANSFORMER: 'Transformador L1 (dark.target)', LANDING_PAGE: 'Página del registro por ruta', OAI_HOST: 'Dominio del servidor OAI', HANDLE: 'Resolutor Handle', DOI: 'DOI', OTHER: 'Otra URL HTTP/HTTPS' },
     tabs: { tracking: 'Gestión de ARKs', evaluation: 'Evaluación de colecciones', settings: 'Configuración' },
     collection: 'Colección y mapeo',
     help: 'Comprueba qué registros de la última cosecha pueden prepararse para el envío al minter.',
@@ -10,7 +12,7 @@ export const darkEvaluation = {
     ready: 'Aptos para envío', failed: 'Con fallo de preparación', reasons: 'Motivos de fallo', reason: 'Motivo',
     records: 'Registros', examples: 'Identificadores OAI', showExamples_one: 'Ver ejemplo ({{count}})', showExamples_other: 'Ver ejemplos ({{count}})',
     coverage: 'Cobertura del L1', coverageHelp: 'Porcentaje de registros aptos para envío que contienen cada campo ({{ready}} en total).', field: 'Campo',
-    fields: { authors: 'Autores', year: 'Año', resource_type: 'Tipo de documento', rights: 'Derechos' },
+    fields: { title: 'Título', authors: 'Autores', year: 'Año', resource_type: 'Tipo de documento', language: 'Idioma', publisher: 'Editorial', rights: 'Derechos', alternate_identifiers: 'Identificadores alternativos' },
     reasonNames: { MISSING_TITLE: 'Falta el título', MISSING_TARGET: 'Falta la URL de destino', INVALID_XML: 'XML no válido', SOURCE_METADATA: 'Metadatos de origen no disponibles', TRANSFORMATION: 'Error de transformación', PREPARATION: 'Otro error de preparación' },
     technicalDetail: 'Detalle técnico', loadError: 'No se pudieron cargar los datos de la evaluación.',
     errors: {
@@ -21,6 +23,8 @@ export const darkEvaluation = {
     },
   },
   en: {
+    targets: 'Target URL selection', criterion: 'Criterion',
+    sources: { TRANSFORMER: 'L1 transformer (dark.target)', LANDING_PAGE: 'Record page by path', OAI_HOST: 'OAI server domain', HANDLE: 'Handle resolver', DOI: 'DOI', OTHER: 'Other HTTP/HTTPS URL' },
     tabs: { tracking: 'ARK management', evaluation: 'Collection evaluation', settings: 'Settings' },
     collection: 'Collection and mapping',
     help: 'Check which records from the latest harvest can be prepared for submission to the minter.',
@@ -31,7 +35,7 @@ export const darkEvaluation = {
     ready: 'Ready for submission', failed: 'Preparation failed', reasons: 'Reasons for failure', reason: 'Reason',
     records: 'Records', examples: 'OAI identifiers', showExamples_one: 'Show example ({{count}})', showExamples_other: 'Show examples ({{count}})',
     coverage: 'L1 field coverage', coverageHelp: 'Percentage of records ready for submission that contain each field ({{ready}} in total).', field: 'Field',
-    fields: { authors: 'Authors', year: 'Year', resource_type: 'Document type', rights: 'Rights' },
+    fields: { title: 'Title', authors: 'Authors', year: 'Year', resource_type: 'Document type', language: 'Language', publisher: 'Publisher', rights: 'Rights', alternate_identifiers: 'Alternate identifiers' },
     reasonNames: { MISSING_TITLE: 'Missing title', MISSING_TARGET: 'Missing target URL', INVALID_XML: 'Invalid XML', SOURCE_METADATA: 'Source metadata unavailable', TRANSFORMATION: 'Transformation error', PREPARATION: 'Other preparation error' },
     technicalDetail: 'Technical details', loadError: 'Could not load the evaluation data.',
     errors: {
@@ -42,6 +46,8 @@ export const darkEvaluation = {
     },
   },
   pt: {
+    targets: 'Seleção do URL de destino', criterion: 'Critério',
+    sources: { TRANSFORMER: 'Transformador L1 (dark.target)', LANDING_PAGE: 'Página do registo pelo caminho', OAI_HOST: 'Domínio do servidor OAI', HANDLE: 'Resolvedor Handle', DOI: 'DOI', OTHER: 'Outro URL HTTP/HTTPS' },
     tabs: { tracking: 'Gestão de ARKs', evaluation: 'Avaliação de coleções', settings: 'Configuração' },
     collection: 'Coleção e mapeamento',
     help: 'Confira quais registros da última coleta podem ser preparados para envio ao minter.',
@@ -52,7 +58,7 @@ export const darkEvaluation = {
     ready: 'Aptos para envio', failed: 'Falha na preparação', reasons: 'Motivos das falhas', reason: 'Motivo',
     records: 'Registros', examples: 'Identificadores OAI', showExamples_one: 'Ver exemplo ({{count}})', showExamples_other: 'Ver exemplos ({{count}})',
     coverage: 'Cobertura do L1', coverageHelp: 'Percentual de registros aptos para envio que contêm cada campo ({{ready}} no total).', field: 'Campo',
-    fields: { authors: 'Autores', year: 'Ano', resource_type: 'Tipo de documento', rights: 'Direitos' },
+    fields: { title: 'Título', authors: 'Autores', year: 'Ano', resource_type: 'Tipo de documento', language: 'Idioma', publisher: 'Editora', rights: 'Direitos', alternate_identifiers: 'Identificadores alternativos' },
     reasonNames: { MISSING_TITLE: 'Título ausente', MISSING_TARGET: 'URL de destino ausente', INVALID_XML: 'XML inválido', SOURCE_METADATA: 'Metadados de origem indisponíveis', TRANSFORMATION: 'Erro de transformação', PREPARATION: 'Outro erro de preparação' },
     technicalDetail: 'Detalhes técnicos', loadError: 'Não foi possível carregar os dados da avaliação.',
     errors: {

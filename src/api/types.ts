@@ -71,7 +71,7 @@ export type XPathEvaluation = {
   sample: string[]
 }
 export type EnrichmentDecision = {
-  anchor: string; destinations: string[]; outcome: 'added' | 'present' | 'filtered' | 'missing'
+  anchor: string; value?: string | null; destinations: string[]; outcome: 'added' | 'present' | 'filtered' | 'missing'
   checks: { property: string; operator: string; expected: unknown; observed: unknown; passed: boolean }[]
 }
 export type RulePreviewResult =
@@ -104,7 +104,8 @@ export type AttributeProfile = {
   schema: Record<string, unknown>; uiSchema: Record<string, unknown>
 }
 
-export type CapabilityAction = { name: string; description: string; incremental: boolean; runOnSchedule: boolean | null; alwaysRunOnSchedule: boolean | null; order: number | null; workers: string[]; properties: string[] }
+export type ProfileAction = { operation: 'INDEX' | 'UNINDEX'; name: string }
+export type CapabilityAction = { profileAction?: ProfileAction; name: string; description: string; incremental: boolean; runOnSchedule: boolean | null; alwaysRunOnSchedule: boolean | null; order: number | null; workers: string[]; properties: string[] }
 export type Capabilities = {
   engineType: string; actions: CapabilityAction[]; properties: Array<{ name: string; description: string }>
   metadataFormats: string[]; metadataStoreSchemas: string[]; commands: string[]
@@ -146,18 +147,24 @@ export type ApiProblem = { status?: number; title?: string; detail?: string; cod
 export type ApplicationActionState = 'ENABLED' | 'DISABLED' | 'UNAVAILABLE' | 'INVALID_CONFIGURATION'
 export type ApplicationAction = {
   id: number; engineType: 'legacy' | 'flowable'; actionKey: string; state: ApplicationActionState
-  order?: number | null; enabled: boolean; available: boolean; definition: { name?: string; description?: string; incremental?: boolean; schedulable?: boolean; workers?: string[] }
+  order?: number | null; enabled: boolean; available: boolean; definition: { name?: string; description?: string; incremental?: boolean; schedulable?: boolean; manualOnly?: boolean; profileAction?: ProfileAction; workers?: string[]; workerKeys?: string[] }
   configuration: Record<string, unknown>; schema: Record<string, unknown>; uiSchema: Record<string, unknown>
   problems: string[]; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null
 }
 export type ApplicationActionUsage = { used: boolean; networkCount: number; scheduleCount: number; networks: Usage['networks'] }
 export type ApplicationActionRefresh = { engineType: string; bootstrap: boolean; created: number; updated: number; unavailable: number; conflicts: string[] }
-export type WorkerConfiguration = { id: number; engineType: 'legacy' | 'flowable'; workerKey: string; available: boolean; definition: { key?: string; beanName?: string }; configuration: Record<string, unknown>; schema: Record<string, unknown>; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null }
+export type IndexingProfileDraft = { identifier: string; name: string; configuration: Record<string, unknown> }
+export type IndexingProfile = { type: 'SOLR_INDEX'; origin: 'SYSTEM' | 'ADMIN'; identifier?: string; name?: string }
+export type WorkerConfiguration = { id: number; engineType: 'legacy' | 'flowable'; workerKey: string; available: boolean; definition: { key?: string; beanName?: string; profile?: IndexingProfile; copyProperties?: Record<string, { title?: string; default?: unknown }> }; configuration: Record<string, unknown>; schema: Record<string, unknown>; lastSeenAt: string | null; updatedAt: string; updatedBy: string | null }
 export type DarkSummary = { total: number; states: Array<{ state: string; count: number }>; naans: Array<{ arkNaan: string; total: number }>; naanStates?: Array<{ arkNaan: string; state: string; count: number }> }
-export type DarkConfiguration = { configuration: Record<string, unknown> & { stage?: { l1TransformerId?: number | null } } }
+export type DarkMetadataOptions = {
+  templates: Record<string, ConfigurationExport>
+  crosswalks: Record<string, string[]>
+}
+export type DarkConfiguration = { configuration: Record<string, unknown> & { stage?: { l1TransformerId?: number | null; l1TransformersBySchema?: Record<string, number>; l1TransformersByNetwork?: Record<string, number>; l2FormatsBySchema?: Record<string, string> } } }
 export type DarkError = { version: number; category: string; code: string; phase?: string | null; httpStatus?: number | null; retryable: boolean; message: string; details?: Record<string, unknown> }
 export type DarkRecord = { arkNaan: string; oaiId: string; ark: string | null; targetUrl: string | null; state: string; sourceMetadataHash: string | null; sourceNetworkId: number | null; sourceNetworkAcronym: string | null; sourceSnapshotId: number | null; stagePayloadHash: string | null; lastError: string | null; createdAt: string; updatedAt: string; lastStagedAt: string | null; lastReconciledAt: string | null; publishedAt: string | null }
-export type DarkPreviewItem = { oaiId: string; ark: string | null; localState: string | null; eligible: boolean; error: string | null; targetUrl: string | null; l1Bytes: number | null; l2Bytes: number | null; payloadBytes: number | null; warnings: string[]; minimalMetadata: unknown; originalMetadata: string | null }
+export type DarkPreviewItem = { oaiId: string; ark: string | null; localState: string | null; eligible: boolean; error: string | null; targetUrl: string | null; l1Bytes: number | null; l2Bytes: number | null; payloadBytes: number | null; warnings: string[]; minimalMetadata: unknown; originalMetadata: string | null; sourceSchema?: string; metadataSchema?: string; sourceXml?: string | null }
 export type DarkPreviewResponse = { items: DarkPreviewItem[] }
 export type DarkManualCommand = { commandId: string; status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'PARTIAL' | 'FAILED'; action: 'STAGE' | 'RECONCILE'; total: number; phase: string; processed: number; succeeded: number; skipped: number; failed: number; statusUrl: string; acceptedAt: string }
 export type NetworkActionConfiguration = { actionKey: string; order?: number | null; globalState: ApplicationActionState; enabled: boolean; scheduleEnabled: boolean; configuration: Record<string, unknown>; effectiveConfiguration: Record<string, unknown>; schema: Record<string, unknown>; uiSchema: Record<string, unknown>; problems: string[]; updatedAt: string; updatedBy: string | null }
@@ -179,8 +186,8 @@ export interface DarkAuthentication {
   error: string | null
 }
 
-export type DarkEvaluationSource = { networkId: number; network: string; snapshotId: number; total: number }
-export type CoverageField = 'authors' | 'year' | 'resource_type' | 'rights'
+export type DarkEvaluationSource = { sourceSchema?: string; networkId: number; network: string; snapshotId: number; total: number }
+export type CoverageField = 'title' | 'authors' | 'year' | 'resource_type' | 'language' | 'publisher' | 'rights' | 'alternate_identifiers'
 export type DarkEvaluation = {
   id: string
   source: DarkEvaluationSource
@@ -191,6 +198,7 @@ export type DarkEvaluation = {
     processed: number
     ready: number
     coverage: Partial<Record<CoverageField, number>>
+    targetSources?: Record<string, number>
     failures: Array<{ reason: string; count: number; examples: Array<{ oaiId: string; detail: string }> }>
   }
 }

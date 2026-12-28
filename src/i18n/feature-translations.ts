@@ -61,6 +61,36 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Indexar historial"
       }
     },
+    "workerRemoval": {
+      "label": "Eliminar configuración de {{worker}}",
+      "title": "Eliminar configuración obsoleta",
+      "description": "Se eliminarán los parámetros guardados de {{worker}}. Si vuelve a estar disponible, usará los valores de la acción o, en su defecto, los predeterminados. No se eliminarán registros ni documentos de Solr.",
+      "confirm": "Eliminar configuración",
+      "error": "No se pudo eliminar la configuración. Al cerrar se actualizará la lista de workers."
+    },
+    "indexProfiles": {
+      "title": "Perfiles de indexación",
+      "thesisBlocked": "Falta el filtro guardado de tesis. La indexación y los planes que la incluyen están bloqueados.",
+      "reviewThesisFilter": "Revisá la expresión sugerida y guardá el perfil. Si dejás el filtro vacío, se publicarán todos los registros válidos.",
+      "INDEX": "Indexar · {{name}}",
+      "UNINDEX": "Desindexar · {{name}}",
+      "create": "Crear perfil",
+      "duplicate": "Duplicar",
+      "name": "Nombre del perfil",
+      "id": "Identificador",
+      "idHint": "Usá minúsculas, números y guiones bajos. Empezá con una letra. Máximo 40 caracteres.",
+      "SYSTEM": "Sistema · XML",
+      "ADMIN": "Personalizado",
+      "hint": "Indicá otra colección Solr. Las dos acciones se crean desactivadas y sin programación. La desindexación es solo manual.",
+      "created": "Se creó «{{name}}». Activá las acciones que necesites en la lista de abajo."
+    },
+    "workerErrors": {
+      "INDEX_PROFILE_CONFLICT": "El nombre o el identificador ya está en uso. Elegí otro.",
+      "INDEX_PROFILE_INVALID": "Revisá el nombre y el identificador del perfil.",
+      "INDEX_PROFILE_UNAVAILABLE": "La plantilla del buscador no está disponible.",
+      "SOLR_COLLECTION_SHARED": "Esta colección de Solr ya está en uso. Elegí otra para mantener separados los índices.",
+      "SOLR_COLLECTION_URL_INVALID": "Ingresá la URL completa de una colección de Solr (HTTP o HTTPS)."
+    },
     "schemaFields": {
       "FORCE_FULL_HARVESTING": "Forzar cosecha completa",
       "DETAILED_DIAGNOSE": "Activar diagnóstico detallado (ocurrencias)",
@@ -80,6 +110,8 @@ export const featureTranslations = {
       "INDEX_FULL_REHISTORIC": "Reindexar historial completo",
       "fetchIdentifyParameters": "Consultar parámetros Identify antes de cosechar",
       "solrUrl": "URL de Solr",
+      "filterExpression": "Filtro de metadatos XOAI (opcional)",
+      "filterExpressionHelp": "Usá == para texto exacto, =% para expresiones regulares y AND, OR o NOT para combinar condiciones. Ejemplo: dc.type.driver=='info:eu-repo/semantics/masterThesis'. Si lo dejás vacío, se indexan todos los registros válidos.",
       "indexDeletedRecords": "Indexar registros eliminados",
       "indexNetworkAttributes": "Indexar atributos de la fuente",
       "maxMetadataEntries": "Máximo de entradas de metadatos a inspeccionar",
@@ -198,6 +230,7 @@ export const featureTranslations = {
       "elasticIndexerWorker": "Indexación Elasticsearch",
       "elasticDeleteWorker": "Eliminación del índice Elasticsearch",
       "thesisIndexerWorker": "Indexación de tesis",
+      "thesisIndexer": "Indexación de tesis",
       "thesisDeleteWorker": "Eliminación del índice de tesis",
       "historicWorker": "Procesamiento del historial",
       "historicSolrWorker": "Indexación del historial en Solr",
@@ -279,6 +312,36 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Index history"
       }
     },
+    "workerRemoval": {
+      "label": "Delete configuration for {{worker}}",
+      "title": "Delete obsolete configuration",
+      "description": "The saved settings for {{worker}} will be deleted. If the worker becomes available again, it will use the action settings or the defaults if none are specified. No records or Solr documents will be deleted.",
+      "confirm": "Delete configuration",
+      "error": "Could not delete the configuration. The worker list will refresh when you close this dialog."
+    },
+    "indexProfiles": {
+      "title": "Indexing profiles",
+      "thesisBlocked": "The saved Thesis filter is missing. Thesis indexing and any plans that include it are blocked.",
+      "reviewThesisFilter": "Review the suggested expression and save the profile. Leaving the filter empty publishes all valid records.",
+      "INDEX": "Index · {{name}}",
+      "UNINDEX": "Unindex · {{name}}",
+      "create": "Create profile",
+      "duplicate": "Duplicate",
+      "name": "Profile name",
+      "id": "Identifier",
+      "idHint": "Start with a letter. Use up to 40 lowercase letters, digits or underscores.",
+      "SYSTEM": "System · XML",
+      "ADMIN": "Custom",
+      "hint": "Enter a separate Solr collection. Both actions start disabled and unscheduled. Unindexing is manual only.",
+      "created": "Created “{{name}}”. Enable the actions you need in the list below."
+    },
+    "workerErrors": {
+      "INDEX_PROFILE_CONFLICT": "This name or identifier is already in use. Choose another.",
+      "INDEX_PROFILE_INVALID": "Check the profile name and identifier.",
+      "INDEX_PROFILE_UNAVAILABLE": "The frontend template is unavailable.",
+      "SOLR_COLLECTION_SHARED": "This Solr collection is already in use. Choose another collection to keep the indexes separate.",
+      "SOLR_COLLECTION_URL_INVALID": "Enter the complete HTTP or HTTPS URL of a Solr collection."
+    },
     "schemaFields": {
       "FORCE_FULL_HARVESTING": "Force full harvest",
       "DETAILED_DIAGNOSE": "Enable detailed diagnostics (occurrences)",
@@ -298,6 +361,8 @@ export const featureTranslations = {
       "INDEX_FULL_REHISTORIC": "Reindex complete history",
       "fetchIdentifyParameters": "Fetch Identify parameters before harvesting",
       "solrUrl": "Solr URL",
+      "filterExpression": "XOAI metadata filter (optional)",
+      "filterExpressionHelp": "Use == for exact text, =% for regular expressions and AND, OR or NOT to combine conditions. Example: dc.type.driver=='info:eu-repo/semantics/masterThesis'. Leave blank to index all valid records.",
       "indexDeletedRecords": "Index deleted records",
       "indexNetworkAttributes": "Index source attributes",
       "maxMetadataEntries": "Maximum metadata entries to inspect",
@@ -416,6 +481,7 @@ export const featureTranslations = {
       "elasticIndexerWorker": "Elasticsearch indexing",
       "elasticDeleteWorker": "Elasticsearch index removal",
       "thesisIndexerWorker": "Thesis indexing",
+      "thesisIndexer": "Thesis indexing",
       "thesisDeleteWorker": "Thesis index removal",
       "historicWorker": "History processing",
       "historicSolrWorker": "Solr history indexing",
@@ -497,6 +563,36 @@ export const featureTranslations = {
         "HISTORIC_INDEXING_ACTION": "Indexar histórico"
       }
     },
+    "workerRemoval": {
+      "label": "Eliminar a configuração de {{worker}}",
+      "title": "Eliminar configuração obsoleta",
+      "description": "Os parâmetros guardados de {{worker}} serão eliminados. Se o worker voltar a estar disponível, utilizará os valores da ação ou, na sua ausência, os valores predefinidos. Os registos e os documentos do Solr serão mantidos.",
+      "confirm": "Eliminar configuração",
+      "error": "Não foi possível eliminar a configuração. A lista de workers será atualizada ao fechar esta janela."
+    },
+    "indexProfiles": {
+      "title": "Perfis de indexação",
+      "thesisBlocked": "O filtro de teses não foi salvo. A indexação de teses e os planos que a incluem estão bloqueados.",
+      "reviewThesisFilter": "Revise a expressão sugerida e salve o perfil. Deixar o filtro vazio publica todos os registros válidos.",
+      "INDEX": "Indexar · {{name}}",
+      "UNINDEX": "Remover do índice · {{name}}",
+      "create": "Criar perfil",
+      "duplicate": "Duplicar",
+      "name": "Nome do perfil",
+      "id": "Identificador",
+      "idHint": "Comece por uma letra. Utilize até 40 letras minúsculas, algarismos ou sublinhados.",
+      "SYSTEM": "Sistema · XML",
+      "ADMIN": "Personalizado",
+      "hint": "Indique outra coleção Solr. As duas ações ficam desativadas e sem agendamento. A remoção do índice é apenas manual.",
+      "created": "O perfil «{{name}}» foi criado. Ative as ações pretendidas na lista abaixo."
+    },
+    "workerErrors": {
+      "INDEX_PROFILE_CONFLICT": "O nome ou o identificador já está a ser utilizado. Escolha outro.",
+      "INDEX_PROFILE_INVALID": "Verifique o nome e o identificador do perfil.",
+      "INDEX_PROFILE_UNAVAILABLE": "O modelo de indexação do portal não está disponível.",
+      "SOLR_COLLECTION_SHARED": "Esta coleção do Solr já está a ser utilizada. Selecione outra para manter os índices separados.",
+      "SOLR_COLLECTION_URL_INVALID": "Introduza o URL completo de uma coleção do Solr (HTTP ou HTTPS)."
+    },
     "schemaFields": {
       "FORCE_FULL_HARVESTING": "Forçar coleta completa",
       "DETAILED_DIAGNOSE": "Ativar diagnóstico detalhado (ocorrências)",
@@ -516,6 +612,8 @@ export const featureTranslations = {
       "INDEX_FULL_REHISTORIC": "Reindexar histórico completo",
       "fetchIdentifyParameters": "Consultar parâmetros Identify antes da coleta",
       "solrUrl": "URL do Solr",
+      "filterExpression": "Filtro de metadados XOAI (opcional)",
+      "filterExpressionHelp": "Use == para texto exato, =% para expressões regulares e AND, OR ou NOT para combinar condições. Exemplo: dc.type.driver=='info:eu-repo/semantics/masterThesis'. Deixe em branco para indexar todos os registos válidos.",
       "indexDeletedRecords": "Indexar registros excluídos",
       "indexNetworkAttributes": "Indexar atributos da fonte",
       "maxMetadataEntries": "Máximo de entradas de metadados a inspecionar",
@@ -634,6 +732,7 @@ export const featureTranslations = {
       "elasticIndexerWorker": "Indexação Elasticsearch",
       "elasticDeleteWorker": "Remoção do índice Elasticsearch",
       "thesisIndexerWorker": "Indexação de teses",
+      "thesisIndexer": "Indexação de teses",
       "thesisDeleteWorker": "Remoção do índice de teses",
       "historicWorker": "Processamento do histórico",
       "historicSolrWorker": "Indexação do histórico no Solr",
